@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { employerChangeInternshipStatusAction } from "@/app/actions";
 import { DashboardShell, EmptyState, PageHeading, StatusBadge } from "@/components/dashboard-shell";
+import { loadEmployerOfferHistory, loadRecruitmentStats } from "@/features/shortlists/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
@@ -44,11 +45,13 @@ export default async function EmployerSection({ params, searchParams }: { params
   const { data: internships } = await s.from("internships").select("id,status,available_positions,current_terms_version_id,admin_approved_terms_version_id,created_at").eq("employer_profile_id", membership.employer_profile_id).order("created_at", { ascending: false });
   const ids = internships?.map((row) => row.id) ?? [];
   const termsIds = internships?.map((row) => row.current_terms_version_id).filter((id): id is string => Boolean(id)) ?? [];
-  const [{ data: terms }, { data: drafts }, { data: offers }] = await Promise.all([
+  const [{ data: terms }, { data: drafts }, offers, stats] = await Promise.all([
     termsIds.length ? s.from("internship_terms_versions").select("id,title,description,work_mode,district,duration_weeks,hours_per_week,joining_date,end_date_exclusive,total_internship_hours,paid_status,guaranteed_stipend_paise,stipend_basis,additional_terms").in("id", termsIds) : Promise.resolve({ data: [] }),
     ids.length ? s.from("internship_drafts").select("internship_id,content,updated_at").in("internship_id", ids) : Promise.resolve({ data: [] }),
-    ids.length ? s.from("internship_offers").select("id,internship_id,status,expires_at").in("internship_id", ids).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
+    section === "offers" ? loadEmployerOfferHistory(s).catch(() => null) : [],
+    section === "internships" ? loadRecruitmentStats(s).catch(() => []) : [],
   ]);
+  const capacity = new Map(stats.map((item) => [item.internship_id, item]));
 
   let body: React.ReactNode;
   if (section === "internships") {
@@ -57,11 +60,13 @@ export default async function EmployerSection({ params, searchParams }: { params
       const draft = drafts?.find((row) => row.internship_id === item.id);
       const draftContent = draft?.content as Record<string, unknown> | null;
       const title = term?.title ?? (typeof draftContent?.title === "string" ? draftContent.title : "Opportunity draft");
-      const positions = term || typeof draftContent?.availablePositions === "number" ? `${item.available_positions} positions` : "Positions not set";
+      const seats = capacity.get(item.id);
+      const positions = term && seats ? `${seats.remaining_positions} of ${seats.total_positions} seats remaining`
+        : term || typeof draftContent?.availablePositions === "number" ? `${item.available_positions} positions` : "Positions not set";
       const employerMayRepublish = (item.status === "paused" || item.status === "closed")
         && (!term?.additional_terms?.pakkaReviewRequired || item.admin_approved_terms_version_id === item.current_terms_version_id);
       return <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{title}</h2><StatusBadge value={item.status} /></div>
+        <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{title}</h2><StatusBadge value={item.status === "published" && seats?.remaining_positions === 0 ? "Position filled" : item.status} /></div>
         <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{term?.description ?? "Finish the draft details before submitting this opportunity."}</p>
         <p className="mt-4 text-xs text-slate-500">{positions}{term ? ` · ${term.duration_weeks ?? "—"} weeks · ${term.hours_per_week ?? "—"} hrs/week · ${term.work_mode}${term.district ? ` · ${term.district}` : ""} · ${term.paid_status === "paid" ? `${rupees(term.guaranteed_stipend_paise)} / ${term.stipend_basis}` : "unpaid"}` : " · Terms not submitted"}</p>
         <Link href={`/employer/internships/${item.id}`} className="mt-3 inline-flex text-sm font-semibold text-emerald-800">Preview terms →</Link>{item.status === "published" && <Link href={`/employer/shortlists?internship=${item.id}`} className="ml-4 mt-3 inline-flex text-sm font-semibold text-emerald-800">Candidate recommendations →</Link>}
@@ -71,10 +76,13 @@ export default async function EmployerSection({ params, searchParams }: { params
       </article>;
     })}</div> : <EmptyState title="No internships yet" detail="Create an opportunity draft to define responsibilities, learning goals, and work terms." href="/employer/post-internship" action="Start a draft" />;
   } else if (section === "offers") {
-    body = offers?.length ? <div className="space-y-3">{offers.map((offer) => {
-      const title = terms?.find((term) => term.id === internships?.find((row) => row.id === offer.internship_id)?.current_terms_version_id)?.title;
-      return <article key={offer.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5"><div><h2 className="font-semibold">{title ?? "Internship offer"}</h2><p className="mt-1 text-sm text-slate-500">Expires {new Date(offer.expires_at).toLocaleDateString("en-IN")}</p></div><StatusBadge value={offer.status} /></article>;
-    })}</div> : <EmptyState title="No offers yet" detail="Offers will appear here after the candidate matching and mutual interest steps are complete." href="/employer/shortlists" action="Review candidate flow" />;
+    body = offers === null ? <p role="alert" className="text-sm text-rose-900">Offer history couldn’t load. Refresh to try again.</p>
+      : offers.length ? <div className="space-y-3">{offers.map((offer) =>
+      <article key={offer.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5">
+        <div><h2 className="font-semibold">{offer.title}</h2><p className="mt-1 text-sm text-slate-500">{offer.accepted_at ? `Confirmed ${new Date(offer.accepted_at).toLocaleDateString("en-IN")}` : `Expires ${new Date(offer.expires_at).toLocaleDateString("en-IN")}`}</p>
+          <Link href={`/employer/shortlists?internship=${offer.internship_id}`} className="mt-2 inline-flex text-sm font-semibold text-emerald-800">View recruitment →</Link></div>
+        <StatusBadge value={offer.status} />
+      </article>)}</div> : <EmptyState title="No offers yet" detail="Confirmed internships appear here when students accept their terms." href="/employer/shortlists" action="Review candidates" />;
   } else {
     body = <div className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="font-semibold">Account settings</h2><p className="mt-2 text-sm leading-6 text-slate-600">Update organization details and review verification status from the organization profile.</p><Link href="/employer/organization" className="mt-5 inline-flex rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white">Organization profile</Link></div>;
   }

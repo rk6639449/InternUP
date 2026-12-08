@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadMatchOpenings } from "@/features/matching/server";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -43,7 +44,15 @@ async function StudentOpportunities({ searchParams }: { searchParams: Opportunit
   if (profile.role !== "student") redirect(profile.role === "employer" ? "/employer/dashboard" : "/admin/dashboard");
   if (!profile.onboarding_completed) redirect("/student/onboarding");
 
-  const { data: internships } = await s.from("internships").select("id,employer_profile_id,available_positions,current_terms_version_id,created_at").eq("status", "published").order("created_at", { ascending: false }).limit(100);
+  const [published, openings] = await Promise.all([
+    s.from("internships").select("id,employer_profile_id,current_terms_version_id,created_at").eq("status", "published").order("created_at", { ascending: false }).limit(100),
+    loadMatchOpenings(s).catch(() => null),
+  ]);
+  const seats = new Map(openings?.map((opening) => [opening.versionId, opening.positions]));
+  const internships = published.data?.flatMap((row) => {
+    const remaining = row.current_terms_version_id && seats.get(row.current_terms_version_id);
+    return remaining ? [{ ...row, available_positions: remaining }] : [];
+  });
   const termIds = [...new Set((internships ?? []).map((row) => row.current_terms_version_id).filter((id): id is string => Boolean(id)))];
   const employerIds = [...new Set((internships ?? []).map((row) => row.employer_profile_id))];
   const [{ data: terms }, { data: organizations }] = await Promise.all([
@@ -76,7 +85,8 @@ async function StudentOpportunities({ searchParams }: { searchParams: Opportunit
       <label className="sr-only" htmlFor="workModeFilter">Work mode</label><select id="workModeFilter" name="mode" defaultValue={mode} className="rounded-xl border border-slate-300 bg-white px-4 py-3"><option value="">All work modes</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">Onsite</option></select>
       <button className="rounded-xl bg-emerald-900 px-5 py-3 text-sm font-semibold text-white">Search</button>
     </form>
-    <p className="mb-4 text-sm text-slate-500">Showing {visibleInternships.length} published {visibleInternships.length === 1 ? "opportunity" : "opportunities"}. Only verified employers’ published postings appear here.</p>
+    {(!openings || published.error) && <p role="alert" className="mb-4 text-sm text-rose-900">Openings couldn’t load. Refresh to try again.</p>}
+    <p className="mb-4 text-sm text-slate-500">Showing {visibleInternships.length} available {visibleInternships.length === 1 ? "opportunity" : "opportunities"} from verified employers.</p>
     {visibleInternships.length ? <div className="grid gap-5 lg:grid-cols-2">{visibleInternships.map((row) => {
       const term = allTerms.find((item) => item.id === row.current_terms_version_id);
       if (!term) return null;

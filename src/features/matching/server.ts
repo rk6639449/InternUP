@@ -3,6 +3,7 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
 import type { Opening, StudentInput } from "./types";
+import { allocateFairSpread, candidatePools } from "./fairspread";
 
 type SessionClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -27,4 +28,12 @@ export async function loadEmployerCandidates(client: SessionClient, opening: Ope
   });
   if (error) throw new Error("Candidates could not load for this opening");
   return (data ?? []) as StudentInput[];
+}
+
+export async function loadFairSpreadOrder(openingId: string, today: string) {
+  const db = createServiceClient();
+  const [openings, students] = await Promise.all([db.rpc("fixed_match_openings"), db.rpc("fairspread_student_inputs")]);
+  if (openings.error || students.error) throw new Error("FairSpread could not load");
+  const pools = candidatePools(openings.data as Opening[], students.data as StudentInput[], today);
+  return allocateFairSpread(pools).get(openingId)?.map(({ match }) => match.studentId) ?? [];
 }

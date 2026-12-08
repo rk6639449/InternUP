@@ -1618,6 +1618,7 @@ export type Database = {
       }
       shortlist_entries: {
         Row: {
+          accepted_offer_id: string | null
           created_at: string
           exposed_at: string | null
           id: string
@@ -1634,6 +1635,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepted_offer_id?: string | null
           created_at?: string
           exposed_at?: string | null
           id?: string
@@ -1649,6 +1651,7 @@ export type Database = {
           student_profile_id: string
         }
         Update: {
+          accepted_offer_id?: string | null
           created_at?: string
           exposed_at?: string | null
           id?: string
@@ -1664,6 +1667,13 @@ export type Database = {
           student_profile_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "shortlist_entries_accepted_offer_id_fkey"
+            columns: ["accepted_offer_id"]
+            isOneToOne: true
+            referencedRelation: "internship_offers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "shortlist_entries_internship_id_fkey"
             columns: ["internship_id"]
@@ -2412,6 +2422,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      confirm_recruitment_invitation: {
+        Args: { p_decision: string; p_invitation: string }
+        Returns: string
+      }
       consume_internship_ai_quota: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -2419,6 +2433,17 @@ export type Database = {
       employer_change_internship_status: {
         Args: { p_internship_id: string; p_status: string }
         Returns: undefined
+      }
+      employer_offer_history: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          accepted_at: string
+          expires_at: string
+          id: string
+          internship_id: string
+          status: string
+          title: string
+        }[]
       }
       employer_private_shortlist: {
         Args: Record<PropertyKey, never>
@@ -2430,6 +2455,35 @@ export type Database = {
           title: string
         }[]
       }
+      employer_recruitment_entries: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          candidate_code: string
+          confirmed: boolean
+          contact_email: string
+          contact_phone: string
+          internship_id: string
+          rank_position: number
+          responded_at: string
+          sent_at: string
+          state: string
+          title: string
+        }[]
+      }
+      employer_recruitment_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          accepted_count: number
+          declined_count: number
+          internship_id: string
+          remaining_positions: number
+          sent_count: number
+          shortlist_count: number
+          status: string
+          title: string
+          total_positions: number
+        }[]
+      }
       employer_submit_verification: {
         Args: {
           p_evidence_references: string[]
@@ -2437,6 +2491,10 @@ export type Database = {
           p_udyam_registration: string
         }
         Returns: string
+      }
+      fairspread_student_inputs: {
+        Args: Record<PropertyKey, never>
+        Returns: Json[]
       }
       fixed_match_candidates: {
         Args: {
@@ -2489,6 +2547,10 @@ export type Database = {
         Args: { p_category_ids: string[]; p_skill_ids: string[] }
         Returns: undefined
       }
+      set_recruitment_contact_consent: {
+        Args: { p_invitation: string; p_share: boolean }
+        Returns: boolean
+      }
       start_skill_assessment: {
         Args: {
           p_cooldown_hours: number
@@ -2519,6 +2581,36 @@ export type Database = {
           state: string
           title: string
         }[]
+      }
+      student_recruitment_inbox: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          can_accept: boolean
+          confirmed: boolean
+          consented: boolean
+          employer_email: string
+          employer_name: string
+          end_date: string
+          id: string
+          is_demo: boolean
+          joining_date: string
+          mode: string
+          offer_id: string
+          ppo: string
+          ppo_conditions: string
+          responded_at: string
+          sent_at: string
+          state: string
+          stipend_basis: string
+          stipend_paise: number
+          title: string
+          weekly_hours: number
+          weeks: number
+        }[]
+      }
+      withdraw_recruitment_invitation: {
+        Args: { p_candidate: string; p_internship: string }
+        Returns: string
       }
     }
     Enums: {

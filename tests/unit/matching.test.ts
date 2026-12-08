@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { evaluatePair, rankEmployer, rankStudent } from "@/features/matching/matching";
 import { harmonicMean } from "@/features/matching/scoring";
+import { allocateFairSpread, candidatePools, compareExposure } from "@/features/matching/fairspread";
 import type { MatchEvidence, Opening, StudentInput } from "@/features/matching/types";
 
 const today = "2027-01-01";
@@ -127,5 +128,56 @@ describe("fixed reciprocal matching", () => {
       { ...opening, positions: 0 }, { ...opening, end: "2027-02-11" },
     ]) expect(score(student, role).blocked).toBe(true);
     expect(evaluatePair(student, opening, "2027-01-02").blocked).toBe(true);
+  });
+});
+
+describe("FairSpread", () => {
+  const pools = Array.from({ length: 6 }, (_, roleIndex) => ({
+    openingId: `opening-${roleIndex}`,
+    candidates: Array.from({ length: 12 }, (_, index) => ({
+      identity: `student-${index}`,
+      match: { ...score(), studentId: `candidate-${roleIndex}-${index}`, reciprocalScore: 0.91 - 0.003 * index },
+    })),
+  }));
+
+  it("uses only prominent positions to spread visibility and preserves score objects", () => {
+    const { highestMatch, fairSpread } = compareExposure(pools);
+    expect(highestMatch).toMatchObject({ uniqueStudents: 5, positions: 30, maxExposure: 6 });
+    expect(fairSpread).toMatchObject({ uniqueStudents: 12, positions: 30, maxExposure: 4 });
+    for (const { openingId, candidates } of pools) {
+      const sorted = allocateFairSpread(pools).get(openingId)!;
+      expect(sorted).toHaveLength(candidates.length);
+      for (const candidate of sorted) expect(candidate.match).toBe(candidates.find(({ identity }) => identity === candidate.identity)?.match);
+    }
+  });
+
+  it("returns the same allocation on refresh and with reordered input pools", () => {
+    const reverse = [...pools].reverse().map((pool) => ({ ...pool, candidates: [...pool.candidates].reverse() }));
+    expect([...allocateFairSpread(reverse)]).toEqual([...allocateFairSpread(pools)]);
+    expect([...allocateFairSpread(pools)]).toEqual([...allocateFairSpread(pools)]);
+    expect(allocateFairSpread(pools, 0).get(pools[0].openingId)).toEqual(pools[0].candidates);
+  });
+
+  it("keeps eligible positions filled while ignoring ineligible candidates and closed, full, or expired openings", () => {
+    const result = candidatePools([
+      opening, { ...opening, id: "paused", status: "paused" }, { ...opening, id: "full", positions: 0 },
+      { ...opening, id: "expired", start: "2026-11-20", end: today },
+    ], [student, { ...student, id: "ineligible", skills: [] }], today);
+    const rankings = allocateFairSpread(result);
+    expect(rankings.get(opening.id)?.map(({ identity }) => identity)).toEqual([student.id]);
+    for (const id of ["paused", "full", "expired"]) expect(rankings.get(id)).toEqual([]);
+  });
+
+  it("caps the exposure penalty at six points and keeps candidates with high exposure in the pool", () => {
+    const sparse = Array.from({ length: 8 }, (_, index) => ({
+      openingId: `opening-${index}`,
+      candidates: [
+        { identity: "a", match: { ...score(), studentId: "a", reciprocalScore: 0.92 } },
+        { identity: `new-${index}`, match: { ...score(), studentId: `new-${index}`, reciprocalScore: 0.85 } },
+      ],
+    }));
+    const ranked = allocateFairSpread(sparse, 0.1);
+    for (const pool of ranked.values()) expect(pool.map(({ identity }) => identity)[0]).toBe("a");
+    for (const pool of ranked.values()) expect(pool).toHaveLength(2);
   });
 });

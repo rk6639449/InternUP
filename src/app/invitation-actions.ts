@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 const employerCommand = z.object({
   internshipId: z.uuid(),
   candidateCode: z.string().regex(/^[a-f0-9]{64}$/),
-  operation: z.enum(["shortlist", "invite", "archive"]),
+  operation: z.enum(["shortlist", "invite", "archive", "withdraw"]),
 });
 
 export async function updatePrivateShortlist(form: FormData) {
@@ -24,14 +24,23 @@ export async function updatePrivateShortlist(form: FormData) {
   });
   if (!command.success) redirect("/employer/shortlists?update=invalid");
   const { internshipId, candidateCode, operation } = command.data;
-  const path = `/employer/shortlists?internship=${internshipId}`;
+  const sort = form.get("sort") === "highest" ? "highest" : "recommended";
+  const path = `/employer/shortlists?internship=${internshipId}&sort=${sort}`;
   let termsVersion: string | null = null;
+
+  if (operation === "withdraw") {
+    const { data, error } = await client.rpc("withdraw_recruitment_invitation", { p_internship: internshipId, p_candidate: candidateCode });
+    if (error) redirect(`${path}&update=error#private-shortlist`);
+    if (data !== "withdrawn") redirect(`${path}&update=unavailable#private-shortlist`);
+    refreshRecruitment();
+    redirect(`${path}&update=withdraw#private-shortlist`);
+  }
 
   if (operation !== "archive") {
     const openings = await loadMatchOpenings(client).catch(() => null);
     if (!openings) redirect(`${path}&update=error`);
     const opening = openings.find((item) => item.id === internshipId);
-    if (!opening) redirect("/employer/shortlists?update=unavailable");
+    if (!opening) redirect(`${path}&update=unavailable`);
     const candidates = await loadEmployerCandidates(client, opening).catch(() => null);
     if (!candidates) redirect(`${path}&update=error`);
     const candidate = candidates.find((item) => item.id === candidateCode);
@@ -58,14 +67,8 @@ export async function updatePrivateShortlist(form: FormData) {
     redirect(`${path}&update=error`);
   }
 
-  revalidatePath("/employer/shortlists");
-  if (operation === "invite") {
-    revalidatePath("/student/applications");
-    revalidatePath("/student/dashboard");
-  }
-  redirect(operation === "archive"
-    ? "/employer/shortlists?update=archive#private-shortlist"
-    : `${path}&update=${operation}#private-shortlist`);
+  refreshRecruitment();
+  redirect(`${path}&update=${operation}#private-shortlist`);
 }
 
 const responseCommand = z.object({ invitationId: z.uuid(), decision: z.enum(["accepted", "declined"]) });
@@ -77,14 +80,35 @@ export async function respondToInternshipInvitation(form: FormData) {
   const command = responseCommand.safeParse({ invitationId: form.get("invitationId"), decision: form.get("decision") });
   if (!command.success) redirect("/student/applications?invitation=error");
   const { invitationId, decision } = command.data;
-  const { error } = await client.rpc("respond_to_internship_invitation", {
+  const { data, error } = await client.rpc("confirm_recruitment_invitation", {
     p_invitation: invitationId, p_decision: decision,
   });
   if (error) {
-    redirect(`/student/applications?invitation=${error.code === "55000" ? "unavailable" : "error"}#invitations`);
+    redirect("/student/applications?invitation=error#invitations");
   }
+  const response = z.enum(["accepted", "declined", "unavailable", "expired", "position_filled", "conflict"]).safeParse(data);
+  refreshRecruitment();
+  redirect(`/student/applications?invitation=${response.success ? response.data : "error"}#invitation-${invitationId}`);
+}
+
+export async function updateRecruitmentContact(form: FormData) {
+  const client = await createClient();
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) redirect("/login");
+  const invitationId = z.uuid().safeParse(form.get("invitationId"));
+  const consent = z.enum(["share", "revoke"]).safeParse(form.get("consent"));
+  if (!invitationId.success || !consent.success) redirect("/student/applications?invitation=error");
+  const { data, error } = await client.rpc("set_recruitment_contact_consent", { p_invitation: invitationId.data, p_share: consent.data === "share" });
+  refreshRecruitment();
+  redirect(`/student/applications?invitation=${error || !data ? "contact_error" : consent.data}#invitation-${invitationId.data}`);
+}
+
+function refreshRecruitment() {
   revalidatePath("/student/applications");
   revalidatePath("/student/dashboard");
+  revalidatePath("/student/matches");
+  revalidatePath("/student/opportunities");
   revalidatePath("/employer/shortlists");
-  redirect(`/student/applications?invitation=${decision}#invitations`);
+  revalidatePath("/employer/internships");
+  revalidatePath("/employer/offers");
 }
