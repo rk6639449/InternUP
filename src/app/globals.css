@@ -220,6 +220,10 @@ html:has(:is(.workspace-drawer, .confirm-dialog)[open]) { overflow: hidden; }
   .workspace button:not([type="radio"], [type="checkbox"]) { min-block-size: 2.75rem; }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing-page) { scroll-behavior: smooth; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

@@ -9,7 +9,7 @@ const steps: { title: string; description: string; icon: IconName }[] = [
 ];
 
 export default function Home() {
-  return <div className="min-h-svh">
+  return <div className="landing-page min-h-svh">
     <header className="site-line">
       <div className="site-width site-masthead">
         <div><Brand /></div>
