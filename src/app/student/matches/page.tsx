@@ -3,7 +3,9 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DashboardShell, PageHeading } from "@/components/dashboard-shell";
-import { MatchBadge, MatchReasons, percentage } from "@/components/match-summary";
+import { MatchReasons, percentage } from "@/components/match-summary";
+import { InternshipHeader, InternshipMeta } from "@/components/internship-card";
+import { Notice } from "@/components/ui";
 import { RefreshMatches } from "@/components/refresh-matches";
 import { indiaToday, offeredMonthlyPay } from "@/features/matching/constraints";
 import { evaluatePair, rankStudent } from "@/features/matching/matching";
@@ -13,15 +15,6 @@ import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
 
-const nav = [
-  { label: "Overview", href: "/student/dashboard", icon: "⌂" },
-  { label: "Opportunities", href: "/student/opportunities", icon: "✦" },
-  { label: "My Matches", href: "/student/matches", icon: "⇄" },
-  { label: "Skill Passport", href: "/student/skills", icon: "✳" },
-  { label: "Applications / Offers", href: "/student/applications", icon: "▤" },
-  { label: "My Profile", href: "/student/onboarding", icon: "◉" },
-  { label: "Settings", href: "/student/settings", icon: "⚙" },
-];
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
 
 type MatchQuery = Promise<{ opening?: string }>;
@@ -57,61 +50,56 @@ async function StudentMatches({ searchParams }: { searchParams: MatchQuery }) {
   if (!student?.preferences.acceptableModes.length) readiness.add("Confirm which work modes you can accept.");
   if (!student?.interests.length) readiness.add("Choose career interests to improve recommendations.");
 
-  return <DashboardShell name={profile.full_name} role="Student" items={nav} activeHref="/student/matches">
-    <PageHeading eyebrow="Student workspace" title="My matches" description="Ranked by how well the internship fits you and how well you match its requirements." action={<RefreshMatches />} />
-    {!data ? <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-900">Matches are unavailable. Refresh to try again.</p> : <>
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="font-semibold">Profile readiness</h2>
-        <p className="mt-1 text-sm text-slate-700">{recommended.length} recommended · {other.length} other compatible · {near.length} near misses{incomplete.length > 0 ? ` · ${incomplete.length} need more information` : ""}</p>
-        {readiness.size > 0 && <MatchReasons reasons={[...readiness]} />}
-        <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-emerald-900">
-          <Link href="/student/onboarding">Edit profile and preferences →</Link>
-          <Link href="/student/opportunities">Browse all openings →</Link>
-        </div>
-      </section>
+  return <DashboardShell name={profile.full_name} role="Student" activeHref="/student/matches">
+    <PageHeading title="My matches" description="Internships ranked by your preferences and how well you meet their requirements." action={<RefreshMatches />} />
+    {!data ? <Notice tone="error">Matches are unavailable. Refresh to try again.</Notice> : <>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <p className="plain-metadata">{recommended.length} recommended · {other.length} other compatible{near.length > 0 && ` · ${near.length} near matches`}</p>
+        <Link href="/student/opportunities" className="text-link inline-flex min-h-9 items-center">Browse all openings →</Link>
+      </div>
+      {readiness.size > 0 && <details className="panel mt-3 px-4 py-3 text-sm">
+        <summary className="font-semibold">Improve your profile</summary>
+        <MatchReasons reasons={[...readiness]} />
+        <Link href="/student/onboarding" className="text-link mt-2 inline-flex min-h-9 items-center">Edit profile and preferences →</Link>
+      </details>}
       <MatchGroup title="Recommended matches" rows={recommended} openingId={query.opening} empty="No relevant eligible openings yet. Add interests and skills or review the near misses." />
       <MatchGroup title="Other compatible opportunities" rows={other} openingId={query.opening} empty="No additional compatible opportunities right now." />
-      <MatchGroup title="Near misses" rows={near} openingId={query.opening} empty="No relevant openings currently fail a mandatory requirement." />
-      {incomplete.length > 0 && <MatchGroup title="Needs profile information" rows={incomplete} openingId={query.opening} empty="" />}
+      {near.length > 0 && <MatchGroup title="Near matches" rows={near} openingId={query.opening} empty="" compact />}
+      {incomplete.length > 0 && <MatchGroup title="Needs profile information" rows={incomplete} openingId={query.opening} empty="" compact />}
     </>}
   </DashboardShell>;
 }
 
-function MatchGroup({ title, rows, openingId, empty }: { title: string; rows: Row[]; openingId?: string; empty: string }) {
-  return <section className="mt-8">
+function MatchGroup({ title, rows, openingId, empty, compact = false }: { title: string; rows: Row[]; openingId?: string; empty: string; compact?: boolean }) {
+  const cards = rows.length ? <div className="panel divide-y divide-line">{rows.map((row) =>
+    <MatchCard key={row.opening.id} {...row} expanded={row.opening.id === openingId} />,
+  )}</div> : <p className="panel p-4 text-sm text-muted">{empty}</p>;
+  if (compact) return <details className="mt-5" open={rows.some(({ opening }) => opening.id === openingId) || undefined}>
+    <summary className="min-h-10 font-semibold">{title} ({rows.length})</summary>{cards}
+  </details>;
+  return <section className="mt-6">
     <h2 className="mb-3 text-lg font-semibold">{title}</h2>
-    {rows.length ? <div className="grid gap-4 xl:grid-cols-2">{rows.map((row) =>
-      <MatchCard key={row.opening.id} {...row} expanded={row.opening.id === openingId} />,
-    )}</div> : <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">{empty}</p>}
+    {cards}
   </section>;
 }
 
 function MatchCard({ opening, match, expanded }: Row & { expanded: boolean }) {
   const pay = offeredMonthlyPay(opening);
   const eligible = match.eligibility === "eligible";
-  return <article id={`opening-${opening.id}`} className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-5">
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div>
-        <h3 className="text-lg font-semibold">{opening.title}</h3>
-        <p className="text-sm text-slate-600">{opening.employer}{opening.demo && " · Hackathon demo"}</p>
-      </div>
-      {match.reciprocalScore !== null && <MatchBadge score={match.reciprocalScore} />}
-    </div>
-    <p className="mt-3 text-sm text-slate-700">
-      {opening.paid && pay !== null ? `${money.format(pay / 100)} / month${opening.basis !== "month" ? " equivalent" : ""}` : "Unpaid"} · {opening.weeks} weeks · {opening.hours} hrs/week · {opening.mode === "onsite" ? "On-site" : opening.mode}
-      {opening.city || opening.district ? ` · ${opening.city ?? opening.district}` : ""}
-    </p>
-    <p className="mt-1 text-sm text-slate-600">Starts {opening.start} · {opening.ppo === "not_available" ? "No PPO" : opening.ppo === "case_by_case" ? "Conditional PPO" : "PPO available"}</p>
-    <StudentMatchSkills match={match} opening={opening} />
-    {eligible ? <>
-      <h4 className="mt-4 text-sm font-semibold">Why this matches you</h4>
-      <MatchReasons reasons={match.reasons} />
-    </> : <MatchReasons reasons={[...match.failed, ...match.missingProfile]} />}
-    {!expanded && <Link prefetch={false} href={`/student/matches?opening=${opening.id}#opening-${opening.id}`} className="mt-4 inline-block text-sm font-semibold text-emerald-900">View details →</Link>}
-    <details open={expanded || undefined} className="mt-3 border-t border-slate-100 pt-3 text-sm text-slate-700">
-      <summary className="cursor-pointer font-semibold">{eligible ? "Details and score breakdown" : "Internship details"}</summary>
+  return <article id={`opening-${opening.id}`} className="scroll-mt-20 p-4 sm:p-5">
+    <InternshipHeader title={opening.title} employer={opening.employer} demo={opening.demo} score={match.reciprocalScore} />
+    <InternshipMeta stipend={opening.paid && pay !== null ? `${money.format(pay / 100)} / month${opening.basis !== "month" ? " equivalent" : ""}` : "Unpaid"}
+      duration={`${opening.weeks} weeks`} location={opening.city ?? opening.district ?? undefined}
+      mode={opening.mode === "onsite" ? "On-site" : opening.mode} hours={`${opening.hours} hrs/week`} />
+    {opening.skills.length > 0 && <p className="mt-2 text-sm text-muted">{opening.skills.slice(0, 4).map(({ name }) => name).join(" · ")}{opening.skills.length > 4 && ` · +${opening.skills.length - 4} more`}</p>}
+    {!eligible && <MatchReasons reasons={[...match.failed, ...match.missingProfile]} />}
+    <details open={expanded || undefined} className="mt-3 border-t border-line text-sm text-slate-700">
+      <summary className="py-2.5 font-semibold text-brand">{eligible ? "Match details and skill gaps" : "Internship details"}</summary>
+      <p className="text-sm text-muted">Starts {opening.start} · {opening.ppo === "not_available" ? "No PPO" : opening.ppo === "case_by_case" ? "Conditional PPO" : "PPO available"}</p>
       <p className="mt-2 whitespace-pre-line">{opening.description}</p>
       {opening.ppoConditions && <p className="mt-2">{opening.ppoConditions}</p>}
+      <StudentMatchSkills match={match} opening={opening} />
+      {eligible && match.reasons.length > 0 && <><h4 className="mt-4 text-sm font-semibold">Why this matches you</h4><MatchReasons reasons={match.reasons} /></>}
       {match.studentScore !== null && match.employerScore !== null && <>
         <p className="mt-3 font-medium">Student satisfaction {percentage(match.studentScore)} · Employer suitability {percentage(match.employerScore)}</p>
         <p className="mt-1">Weighted skill coverage {match.skillCoverage === null ? "not applicable" : percentage(match.skillCoverage)}</p>
@@ -137,12 +125,9 @@ function StudentMatchSkills({ match, opening }: Row) {
         return <li key={id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="font-medium text-slate-950">{name}{required && " · Required"}</span>
           <span className="text-slate-600">{declared ? "Self-declared" : "Not declared"}</span>
-          {evidence ? <span className="rounded-md bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-950">
+          {evidence ? <span className="text-xs font-semibold text-brand">
             {evidence.type === "human_reviewed" ? "Human-reviewed" : "AI-assessed"} · {percentage(evidence.score)}
-          </span> : <>
-            <span className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700">Assessment available</span>
-            <Link href={`/student/skills?skill=${id}#assessment-skill`} className="font-semibold text-emerald-900">Prove this skill →</Link>
-          </>}
+          </span> : <Link href={`/student/skills?skill=${id}#assessment-skill`} className="text-link inline-flex min-h-9 items-center">Assess this skill →</Link>}
         </li>;
       })}
     </ul>

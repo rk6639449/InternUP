@@ -1,37 +1,84 @@
-export const instant = false;
 import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { DashboardShell, EmptyState, PageHeading, StatCard } from "@/components/dashboard-shell";
+import { InternshipHeader, InternshipMeta } from "@/components/internship-card";
+import { Icon } from "@/components/ui";
+import { indiaToday } from "@/features/matching/constraints";
+import { evaluatePair, rankStudent } from "@/features/matching/matching";
+import { loadMatchOpenings, loadMyMatchProfile } from "@/features/matching/server";
 import { createClient } from "@/lib/supabase/server";
 
-const nav = [{label:"Overview",href:"/student/dashboard",icon:"⌂"},{label:"Opportunities",href:"/student/opportunities",icon:"✦"},{label:"My Matches",href:"/student/matches",icon:"⇄"},{label:"Skill Passport",href:"/student/skills",icon:"✳"},{label:"Applications / Offers",href:"/student/applications",icon:"▤"},{label:"My Profile",href:"/student/onboarding",icon:"◉"},{label:"Settings",href:"/student/settings",icon:"⚙"}];
+export const instant = false;
+const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
 export default function StudentDashboard() {
-  return <Suspense fallback={<p role="status" className="p-6">Loading your dashboard…</p>}>
-    <StudentDashboardContent />
-  </Suspense>;
+  return <Suspense fallback={<p role="status" className="p-6">Loading your dashboard…</p>}><StudentDashboardContent /></Suspense>;
 }
 
 async function StudentDashboardContent() {
   await io();
-  const s=await createClient(); const {data:{user}}=await s.auth.getUser(); if(!user)redirect("/login");
-  const {data:p}=await s.from("profiles").select("full_name,role,account_status,onboarding_completed").eq("id",user.id).maybeSingle();
-  if(!p||p.account_status!=="active")redirect("/restricted"); if(p.role!=="student")redirect(p.role==="employer"?"/employer/dashboard":"/admin/dashboard"); if(!p.onboarding_completed)redirect("/student/onboarding");
-  const [{data:student},{data:availability},{data:preferences},{data:skills},{count:interestCount},{count:offerCount},{data:pendingInvitations}]=await Promise.all([
-    s.from("student_profiles").select("academic_year,semester,home_district,college_id,academic_program_id").eq("profile_id",user.id).maybeSingle(),
-    s.from("student_availability").select("starts_on,ends_on_exclusive,max_weekly_hours,preferred_weekly_hours").eq("student_profile_id",user.id).order("starts_on").limit(1).maybeSingle(),
-    s.from("student_preferences").select("preferred_work_modes,preferred_duration_weeks,minimum_stipend_paise,ppo_preference").eq("student_profile_id",user.id).maybeSingle(),
-    s.from("student_skills").select("skill_id,declared_level").eq("student_profile_id",user.id),
-    s.from("match_interests").select("id",{count:"exact",head:true}).eq("student_profile_id",user.id),
-    s.from("internship_offers").select("id",{count:"exact",head:true}).eq("student_profile_id",user.id),
+  const s = await createClient();
+  const { data: { user } } = await s.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: profile } = await s.from("profiles").select("full_name,role,account_status,onboarding_completed").eq("id", user.id).maybeSingle();
+  if (!profile || profile.account_status !== "active") redirect("/restricted");
+  if (profile.role !== "student") redirect(profile.role === "employer" ? "/employer/dashboard" : "/admin/dashboard");
+  if (!profile.onboarding_completed) redirect("/student/onboarding");
+
+  const [student, openings, { count: declared }, { data: assessed }, { count: confirmed }, { data: pending }] = await Promise.all([
+    loadMyMatchProfile(s).catch(() => null), loadMatchOpenings(s).catch(() => null),
+    s.from("student_skills").select("skill_id", { count: "exact", head: true }).eq("student_profile_id", user.id),
+    s.from("assessment_submissions").select("skill_id").eq("student_profile_id", user.id).eq("evaluation_status", "complete"),
+    s.from("internship_offers").select("id", { count: "exact", head: true }).eq("student_profile_id", user.id).eq("status", "accepted"),
     s.rpc("student_invitation_inbox").select("id").eq("state", "pending"),
   ]);
-  const invitationCount = Array.isArray(pendingInvitations) ? pendingInvitations.length : 0;
-  const college=student?.college_id?await s.from("colleges").select("name").eq("id",student.college_id).maybeSingle():{data:null};
-  const program=student?.academic_program_id?await s.from("academic_programs").select("name").eq("id",student.academic_program_id).maybeSingle():{data:null};
-  const skillNames=skills?.length?await s.from("skills").select("id,name").in("id",skills.map(x=>x.skill_id)):{data:[]};
-  const completion=[Boolean(student?.college_id),Boolean(student?.academic_program_id),Boolean(student?.home_district),Boolean(availability),Boolean(preferences),Boolean(skills?.length)].filter(Boolean).length;
-  return <DashboardShell name={p.full_name} role="Student" items={nav}><PageHeading eyebrow="Student workspace" title={`Good to see you, ${p.full_name.split(" ")[0]}.`} description="Your profile, schedule, and preferences are ready to help you explore the right next step." action={<Link href="/student/onboarding" className="rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white">Edit profile</Link>}/><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><StatCard label="Profile completeness" value={`${Math.round(completion/6*100)}%`} detail="Add details when you’re ready" icon="◉"/><StatCard label="Declared skills" value={skills?.length??0} detail="Self-declared, not assessed" icon="✳"/><StatCard label="Applications" value={interestCount??0} detail="Interests you’ve shared" icon="⇄"/><StatCard label="Offers" value={offerCount??0} detail="Offers associated with your profile" icon="▤"/></div>{Number(invitationCount) > 0 && <Link href="/student/applications#invitations" className="mt-5 block rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-950">{invitationCount} internship {invitationCount === 1 ? "invitation" : "invitations"} awaiting your response →</Link>}<div className="mt-6 grid gap-5 xl:grid-cols-[1.25fr_.75fr]"><section className="rounded-2xl border border-slate-200 bg-white p-6"><div className="flex items-start justify-between"><div><h2 className="text-lg font-semibold">Academic profile</h2><p className="mt-1 text-sm text-slate-500">Your current education details</p></div><Link href="/student/onboarding" className="text-sm font-semibold text-emerald-800">Edit</Link></div>{student?.college_id||student?.academic_program_id?<dl className="mt-6 grid gap-4 sm:grid-cols-2"><div><dt className="text-xs text-slate-500">Program</dt><dd className="mt-1 font-medium">{program.data?.name??"Not selected"}</dd></div><div><dt className="text-xs text-slate-500">College</dt><dd className="mt-1 font-medium">{college.data?.name??"Not selected"}</dd></div><div><dt className="text-xs text-slate-500">Year / semester</dt><dd className="mt-1 font-medium">Year {student?.academic_year??"—"} · Semester {student?.semester??"—"}</dd></div><div><dt className="text-xs text-slate-500">Home district</dt><dd className="mt-1 font-medium">{student?.home_district??"Not provided"}</dd></div></dl>:<div className="mt-5"><EmptyState title="Add your academic details" detail="Choose your university, college, and program when you’re ready. These fields are optional." href="/student/onboarding" action="Complete profile"/></div>}</section><section className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="text-lg font-semibold">Availability & preferences</h2>{availability||preferences?<div className="mt-5 space-y-4 text-sm"><p><span className="text-slate-500">Available:</span> {availability?`${availability.starts_on} — ${availability.ends_on_exclusive}`:"Not set"}</p><p><span className="text-slate-500">Weekly hours:</span> {availability?.preferred_weekly_hours??"—"} preferred · {availability?.max_weekly_hours??"—"} max</p><p><span className="text-slate-500">Work mode:</span> {preferences?.preferred_work_modes?.join(", ")||"Not set"}</p><p><span className="text-slate-500">Duration:</span> {preferences?.preferred_duration_weeks?`${preferences.preferred_duration_weeks} weeks`:"Not set"}</p><p><span className="text-slate-500">PPO preference:</span> {preferences?.ppo_preference??"Not set"}</p></div>:<p className="mt-3 text-sm leading-6 text-slate-500">Add an availability window and preferences at any time.</p>}<Link href="/student/onboarding" className="mt-5 inline-block text-sm font-semibold text-emerald-800">Update preferences →</Link></section></div><section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6"><div className="flex items-center justify-between"><div><h2 className="text-lg font-semibold">Skill Passport</h2><p className="mt-1 text-sm text-slate-500">Skills you’ve declared</p></div><Link href="/student/skills" className="text-sm font-semibold text-emerald-800">View passport →</Link></div>{skillNames.data?.length?<div className="mt-5 flex flex-wrap gap-2">{skillNames.data.map((skill)=><span key={skill.id} className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-900">{skill.name}</span>)}</div>:<p className="mt-4 text-sm text-slate-500">No skills declared yet. Your profile does not show any assessment scores.</p>}</section></DashboardShell>;
+  const pendingCount = Array.isArray(pending) ? pending.length : 0;
+  const assessedCount = new Set((assessed ?? []).flatMap(({ skill_id }) => skill_id ? [skill_id] : [])).size;
+  const today = indiaToday();
+  const matches = student && openings ? openings.map((opening) => ({ opening, match: evaluatePair(student, opening, today) }))
+    .filter(({ match }) => match.eligibility === "eligible")
+    .sort((a, b) => Number(b.match.relevant) - Number(a.match.relevant) || rankStudent(a.match, b.match)).slice(0, 3) : [];
+  const availability = student?.availability.find(({ end }) => end > today);
+  const preferredModes = student?.preferences.preferredModes ?? [];
+
+  return <DashboardShell name={profile.full_name} role="Student">
+    <PageHeading title={`Welcome, ${profile.full_name.split(" ")[0]}`} action={<Link href="/student/onboarding" className="button button-secondary">Edit profile</Link>} />
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
+      <Link href="/student/applications#invitations" className="rounded-xl hover:outline hover:outline-1 hover:outline-brand-focus"><StatCard label="Pending invitations" value={pendingCount} /></Link>
+      <Link href="/student/applications" className="rounded-xl hover:outline hover:outline-1 hover:outline-brand-focus"><StatCard label="Confirmed internships" value={confirmed ?? "—"} /></Link>
+      <Link href="/student/skills" className="col-span-2 rounded-xl hover:outline hover:outline-1 hover:outline-brand-focus sm:col-span-1"><StatCard label="Assessed skills" value={assessedCount} detail={`${declared ?? 0} declared`} /></Link>
+    </div>
+    {pendingCount > 0 && <Link href="/student/applications#invitations" className="notice notice-info mt-4 flex items-center justify-between gap-3 font-semibold text-brand">
+      Review {pendingCount} pending {pendingCount === 1 ? "invitation" : "invitations"}<Icon name="arrow" size={18} className="shrink-0" />
+    </Link>}
+    <div className="mt-7 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      <section className="min-w-0">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-lg font-semibold tracking-tight">Internships for you</h2><Link href="/student/matches" className="text-link">View matches →</Link></div>
+        {matches.length ? <div className="panel divide-y divide-line">{matches.map(({ opening, match }) => <article className="p-4" key={opening.id}>
+          <InternshipHeader title={opening.title} employer={opening.employer} demo={opening.demo} score={match.reciprocalScore} />
+          <InternshipMeta stipend={opening.paid ? `${money.format(opening.pay / 100)} / ${opening.basis}` : "Unpaid"}
+            duration={`${opening.weeks} weeks`} mode={opening.mode === "onsite" ? "On-site" : opening.mode} location={opening.city ?? opening.district ?? undefined} />
+          <Link href={`/student/matches?opening=${opening.id}#opening-${opening.id}`} className="text-link mt-2 inline-flex min-h-8 items-center gap-1">View match <Icon name="arrow" size={15} /></Link>
+        </article>)}</div> : <EmptyState title={openings && student ? "No matches yet" : "Matches couldn’t load"} detail="Browse current roles or update your availability and preferences."
+          href="/student/opportunities" action="Discover internships" />}
+      </section>
+      <aside className="space-y-4">
+        <section className="panel p-4 sm:p-5">
+          <h2 className="font-semibold">Availability and preferences</h2>
+          <dl className="mt-3 space-y-2.5 text-sm">
+            <div><dt className="text-muted">Upcoming availability</dt><dd>{availability ? `${availability.start} to ${availability.end}` : "No upcoming window"}</dd></div>
+            {availability && <div><dt className="text-muted">Weekly hours</dt><dd>Up to {availability.maxHours} hours</dd></div>}
+            {preferredModes.length > 0 && <div><dt className="text-muted">Preferred work mode</dt><dd>{preferredModes.map((mode) => mode === "onsite" ? "On-site" : mode).join(", ")}</dd></div>}
+          </dl>
+          <Link href="/student/onboarding" className="text-link mt-3 inline-flex min-h-9 items-center">Edit availability →</Link>
+        </section>
+        <section className="panel p-4 sm:p-5"><h2 className="font-semibold">Skill Passport</h2>
+          <p className="mt-1 text-sm text-muted">Take a practical assessment for a skill you want to show employers.</p>
+          <Link href="/student/skills" className="button button-secondary mt-3">Assess a skill</Link>
+        </section>
+      </aside>
+    </div>
+  </DashboardShell>;
 }

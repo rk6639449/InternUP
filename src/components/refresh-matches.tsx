@@ -10,7 +10,7 @@ export function RefreshMatches({ label = "Refresh matches", pendingLabel = "Refr
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return <button type="button" disabled={pending} onClick={() => startTransition(() => router.refresh())}
-    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-emerald-900 disabled:opacity-60">
+    className="button button-secondary">
     {pending ? pendingLabel : label}
   </button>;
 }

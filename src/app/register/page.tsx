@@ -1,3 +1,47 @@
+import Link from "next/link";
+import { signUpAction } from "@/app/actions";
+import { ActionButton } from "@/components/action-button";
+import { AuthLayout } from "@/components/auth-layout";
+import { PasswordField } from "@/components/password-field";
+import { Icon, Notice } from "@/components/ui";
+
 export const instant = false;
-import Link from "next/link"; import { signUpAction } from "@/app/actions";
-export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) { const q = await searchParams; const messages: Record<string, string> = { invalid: "Check the required fields.", email: "Enter a valid email address.", name: "Enter your full name.", role: "Select Student or Employer.", terms: "Accept the terms and privacy notice to continue.", redirect: "Supabase rejected the callback URL. Check NEXT_PUBLIC_SITE_URL and allow its /auth/callback redirect in Supabase Auth URL Configuration.", setup: "Your account was created, but employer setup failed. Check the required Supabase migrations; you can sign in again or contact support.", password: "Choose a stronger password with at least 12 characters.", config: "Set NEXT_PUBLIC_SITE_URL for this deployment.", signup: "Signup could not be completed. Check the Supabase Auth logs and try again; existing accounts can sign in or reset their password." }; return <main className="mx-auto max-w-lg px-6 py-16"><Link href="/">Kasauti</Link><h1 className="mt-8 text-3xl font-semibold">Create your account</h1><p className="mt-2 text-zinc-600">Administrators are provisioned separately.</p>{q.error && <p role="alert" className="mt-3 rounded bg-red-50 p-3 text-red-800">{messages[q.error] ?? messages.signup}</p>}<form action={signUpAction} className="mt-6 space-y-4"><fieldset><legend>Join as</legend><label className="mr-5"><input type="radio" name="role" value="student" defaultChecked /> Student</label><label><input type="radio" name="role" value="employer" /> Employer</label></fieldset><label className="block">Full name<input name="fullName" required maxLength={160} className="mt-1 w-full rounded border p-3" /></label><label className="block">Email<input name="email" type="email" required className="mt-1 w-full rounded border p-3" /></label><label className="block">Password (12+ characters)<input name="password" type="password" minLength={12} required className="mt-1 w-full rounded border p-3" /></label><label className="flex gap-2"><input name="terms" type="checkbox" required />I accept the terms and privacy notice.</label><button className="w-full rounded bg-emerald-800 p-3 text-white">Create account</button></form><Link className="mt-5 inline-block underline" href="/login">Already registered? Sign in</Link></main> }
+
+const messages: Record<string, string> = {
+  invalid: "Check the required fields and try again.", email: "Enter a valid email address.", name: "Enter your full name.",
+  role: "Choose Student or Employer.", terms: "Accept the terms and privacy notice to continue.",
+  redirect: "Email verification is temporarily unavailable. Try again later.",
+  setup: "Your account was created. Sign in to continue setting up your organization.",
+  password: "Choose a stronger password with at least 12 characters.",
+  config: "Account creation is temporarily unavailable. Try again later.",
+  signup: "We couldn’t create your account. If you’ve already registered, sign in or reset your password.",
+};
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string; role?: string }> }) {
+  const { error, role } = await searchParams;
+  const employer = role === "employer";
+  return <AuthLayout title="Create your account">
+    {error && <Notice tone="error" className="mb-4">{messages[error] ?? messages.signup}</Notice>}
+    <form action={signUpAction} className="space-y-3.5">
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">Join as</legend>
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="auth-role"><input type="radio" name="role" value="student" defaultChecked={!employer} />
+            <span className="flex items-center gap-1.5 text-sm font-semibold"><Icon name="passport" size={16} className="hidden min-[360px]:block" />Student</span>
+            <span className="auth-role-description">Find internships</span>
+          </label>
+          <label className="auth-role"><input type="radio" name="role" value="employer" defaultChecked={employer} />
+            <span className="flex items-center gap-1.5 text-sm font-semibold"><Icon name="briefcase" size={16} className="hidden min-[360px]:block" />Employer</span>
+            <span className="auth-role-description">Find candidates</span>
+          </label>
+        </div>
+      </fieldset>
+      <label className="field-label">Full name<input className="field-control" name="fullName" autoComplete="name" required maxLength={160} /></label>
+      <label className="field-label">Email<input className="field-control" name="email" type="email" autoComplete="email" required /></label>
+      <PasswordField newPassword />
+      <label className="flex min-h-10 items-center gap-2.5 text-sm"><input className="size-4" name="terms" type="checkbox" required />I accept the terms and privacy notice.</label>
+      <ActionButton className="w-full" pendingLabel="Creating account…">Create account</ActionButton>
+    </form>
+    <p className="mt-5 border-t border-line pt-4 text-sm text-muted">Already have an account? <Link href="/login" className="text-link">Sign in</Link></p>
+  </AuthLayout>;
+}

@@ -6,6 +6,9 @@ import { updatePrivateShortlist } from "@/app/invitation-actions";
 import { DashboardShell, EmptyState, PageHeading, StatusBadge } from "@/components/dashboard-shell";
 import { MatchBadge, MatchReasons, MatchSkills, percentage } from "@/components/match-summary";
 import { RefreshMatches } from "@/components/refresh-matches";
+import { ActionButton } from "@/components/action-button";
+import { ConfirmAction } from "@/components/confirm-action";
+import { Notice } from "@/components/ui";
 import { indiaToday } from "@/features/matching/constraints";
 import { evaluatePair, rankEmployer } from "@/features/matching/matching";
 import { loadEmployerCandidates, loadFairSpreadOrder, loadMatchOpenings } from "@/features/matching/server";
@@ -14,16 +17,6 @@ import { loadPrivateShortlist, loadRecruitmentStats } from "@/features/shortlist
 import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
-const nav = [
-  { label: "Overview", href: "/employer/dashboard", icon: "⌂" },
-  { label: "Post Internship", href: "/employer/post-internship", icon: "＋" },
-  { label: "My Internships", href: "/employer/internships", icon: "▤" },
-  { label: "Candidate Recommendations", href: "/employer/shortlists", icon: "◎" },
-  { label: "Offers", href: "/employer/offers", icon: "✉" },
-  { label: "Organization Profile", href: "/employer/organization", icon: "◉" },
-  { label: "Settings", href: "/employer/settings", icon: "⚙" },
-];
-
 type Query = Promise<{ internship?: string; update?: string; sort?: string }>;
 const feedback: Record<string, { message: string; error?: boolean }> = {
   shortlist: { message: "Candidate saved privately." },
@@ -91,26 +84,26 @@ async function CandidateRecommendations({ searchParams }: { searchParams: Query 
   const summary = stats?.find((row) => row.internship_id === internshipId);
   const positionFilled = summary?.remaining_positions === 0;
 
-  return <DashboardShell name={profile.full_name} role="Employer" items={nav} activeHref="/employer/shortlists">
-    <PageHeading eyebrow="Employer workspace" title="Candidates and shortlist" description="Shortlist candidates privately, then choose whom to invite." action={<RefreshMatches />} />
-    {notice && <p role={notice.error ? "alert" : "status"} className={`mb-4 rounded-lg p-3 text-sm ${notice.error ? "bg-rose-50 text-rose-900" : "bg-emerald-50 text-emerald-900"}`}>{notice.message}</p>}
+  return <DashboardShell name={profile.full_name} role="Employer" activeHref="/employer/shortlists">
+    <PageHeading title="Candidates" description="Review recommendations, manage your shortlist, and track invitations." action={<RefreshMatches />} />
+    {notice && <Notice tone={notice.error ? "error" : "success"} className="mb-4">{notice.message}</Notice>}
     {loaded === null || entries === null ? <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-900">Candidate recommendations or the shortlist couldn’t load. Refresh to try again.</p> :
     <>
-      {options.size > 0 && <form method="get" className="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <label className="grid flex-1 gap-1 text-sm font-medium">Internship
-          <select name="internship" defaultValue={internshipId ?? ""} className="rounded-lg border border-slate-300 p-2">
+      {options.size > 0 && <form method="get" className="panel mb-4 grid items-end gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(9rem,13rem)_auto]">
+        <label className="field-label">Internship
+          <select name="internship" defaultValue={internshipId ?? ""} className="field-control">
             {[...options].map(([id, title]) => <option key={id} value={id}>{title}</option>)}
           </select>
         </label>
-        <label className="grid gap-1 text-sm font-medium">Sort candidates
-          <select name="sort" defaultValue={sort} className="rounded-lg border border-slate-300 p-2">
+        <label className="field-label">Sort candidates
+          <select name="sort" defaultValue={sort} className="field-control">
             <option value="recommended">Recommended</option>
             <option value="highest">Highest match</option>
           </select>
         </label>
-        <button className="rounded-lg bg-emerald-900 px-4 py-2 text-sm font-semibold text-white">Show candidates</button>
+        <button className="button button-primary">Show candidates</button>
       </form>}
-      {summary && <section className="mb-5 rounded-xl border border-slate-200 bg-white p-5">
+      {summary && <section className="panel mb-4 p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center gap-3"><h2 className="font-semibold">Recruitment for {summary.title}</h2>
           <StatusBadge value={positionFilled ? "Position filled" : summary.status} /></div>
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
@@ -118,12 +111,15 @@ async function CandidateRecommendations({ searchParams }: { searchParams: Query 
             ["Total seats", summary.total_positions], ["Remaining seats", summary.remaining_positions],
             ["Eligible candidates", candidates === null ? "Unavailable" : matches.length], ["Private shortlist", summary.shortlist_count],
             ["Invitations sent", summary.sent_count], ["Confirmed acceptances", summary.accepted_count], ["Declined invitations", summary.declined_count],
-          ].map(([label, value]) => <div key={label}><dt className="text-slate-600">{label}</dt><dd className="font-semibold">{value}</dd></div>)}
+          ].map(([label, value]) => <div key={label}><dt className="text-muted">{label}</dt><dd className="mt-0.5 text-lg font-semibold tabular-nums">{value}</dd></div>)}
         </dl>
       </section>}
-      {internshipId && <section id="private-shortlist" className="mb-8 scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="text-lg font-semibold">Private shortlist</h2>
-        <p className="mt-1 text-sm text-slate-600">Students see an invitation only after you send it.</p>
+      {internshipId && <nav aria-label="Recruitment sections" className="mb-3 flex flex-wrap gap-2 text-sm">
+        {matches.length > 0 && <a href="#candidate-recommendations" className="button button-quiet">Recommendations</a>}
+        <a href="#private-shortlist" className="button button-quiet">Private shortlist</a>
+      </nav>}
+      {internshipId && <section id="private-shortlist" className="panel mb-6 scroll-mt-20 p-4 sm:p-5">
+        <h2 className="text-base font-semibold">Private shortlist</h2>
         {shortlist.length ? <ul className="mt-3 divide-y divide-slate-100">
           {shortlist.map((entry) => {
             const match = scoreByCandidate.get(entry.candidate_code);
@@ -147,18 +143,19 @@ async function CandidateRecommendations({ searchParams }: { searchParams: Query 
               {opening && match && <EmployerEvidence opening={opening} match={match} />}
             </li>;
           })}
-        </ul> : <p className="mt-3 text-sm text-slate-500">Shortlist a candidate below to review them here.</p>}
+        </ul> : <p className="mt-2 text-sm text-muted">Saved candidates will appear here.</p>}
       </section>}
       {candidates === null ? <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-900">Recommendations couldn’t load. You can still review the shortlist.</p> :
       !opening ? <EmptyState title={positionFilled ? "Position filled" : "No open published internship selected"} detail={positionFilled
         ? "All seats are confirmed. You can review saved candidates and responses above."
         : "Choose a published opening with remaining seats and an upcoming start date to see recommendations."} href="/employer/internships" action="My internships" /> :
-      matches.length ? <>
+      matches.length ? <section id="candidate-recommendations" className="scroll-mt-20">
+        <h2 className="mb-2 text-lg font-semibold">Recommendations</h2>
         <p className="mb-3 text-sm text-slate-600">{sort === "recommended" && allocation === null
           ? "Balanced ordering is temporarily unavailable. Showing highest match."
           : "Balanced recommendations help more suitable students receive visibility while preserving eligibility and compatibility."}</p>
-        <div className="grid gap-4 xl:grid-cols-2">{matches.map(({ match }) =>
-          <article key={match.studentId} className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="panel divide-y divide-line">{matches.map(({ match }) =>
+          <article key={match.studentId} className="p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <h2 className="font-semibold">{candidateLabel(match.studentId)}</h2>
               <MatchBadge score={match.reciprocalScore!} />
@@ -166,7 +163,7 @@ async function CandidateRecommendations({ searchParams }: { searchParams: Query 
             <p className="mt-3 text-sm">Employer suitability {percentage(match.employerScore!)} · Skill coverage {match.skillCoverage === null ? "not applicable" : percentage(match.skillCoverage)}</p>
             <MatchSkills match={match} opening={opening} />
             <EmployerEvidence opening={opening} match={match} />
-            <MatchReasons reasons={match.reasons} />
+            {match.reasons.length > 0 && <details className="mt-3 text-sm"><summary className="min-h-9 font-semibold text-brand">Why this candidate matches</summary><MatchReasons reasons={match.reasons} /></details>}
             <div className="mt-4 border-t border-slate-100 pt-3">
               {stateByCandidate.has(match.studentId)
                 ? <Link href="#private-shortlist" className="text-sm font-semibold text-emerald-900">View shortlist status →</Link>
@@ -174,7 +171,7 @@ async function CandidateRecommendations({ searchParams }: { searchParams: Query 
             </div>
           </article>,
         )}</div>
-      </> : <EmptyState title="No eligible candidates yet" detail="Candidates appear here when their profiles meet the opening’s eligibility and prerequisites." />}
+      </section> : <EmptyState title="No eligible candidates yet" detail="Candidates appear here when their profiles meet the role’s requirements." />}
     </>}
     <Link href="/employer/internships" className="mt-5 inline-block text-sm font-semibold text-emerald-900">Back to My internships</Link>
   </DashboardShell>;
@@ -186,8 +183,8 @@ const assessmentDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", t
 function EmployerEvidence({ opening, match }: { opening: Opening; match: Match }) {
   if (!match.evidence.length) return null;
   const names = new Map(opening.skills.map(({ id, name }) => [id, name]));
-  return <details className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm text-emerald-950">
-    <summary className="cursor-pointer font-semibold">Assessment evidence · {match.evidence.length} relevant {match.evidence.length === 1 ? "skill" : "skills"}</summary>
+  return <details className="mt-3 rounded-lg bg-surface-quiet px-3 py-2 text-sm">
+    <summary className="min-h-8 font-semibold text-brand">Assessment evidence · {match.evidence.length} relevant {match.evidence.length === 1 ? "skill" : "skills"}</summary>
     {match.employerScore !== null && <p className="mt-2">Employer suitability {percentage(match.employerScore)}
       {match.evidenceBoost > 0 && ` · Evidence +${(match.evidenceBoost * 100).toFixed(2)} points`}</p>}
     <ul className="mt-2 divide-y divide-emerald-100">
@@ -212,17 +209,21 @@ function ShortlistForm({ internshipId, candidateCode, mode, sort, canInvite }: {
   sort: "highest" | "recommended";
   canInvite?: boolean;
 }) {
+  if (mode === "withdraw") return <ConfirmAction label="Withdraw invitation" title="Withdraw this invitation?" description="The student will see that the invitation was withdrawn in Applications / Offers.">
+    <form action={updatePrivateShortlist}>
+      <input type="hidden" name="internshipId" value={internshipId} /><input type="hidden" name="candidateCode" value={candidateCode} />
+      <input type="hidden" name="sort" value={sort} />
+      <ActionButton name="operation" value="withdraw" variant="danger" pendingLabel="Withdrawing…">Withdraw invitation</ActionButton>
+    </form>
+  </ConfirmAction>;
   return <form action={updatePrivateShortlist} className="flex flex-wrap items-center gap-2">
     <input type="hidden" name="internshipId" value={internshipId} />
     <input type="hidden" name="candidateCode" value={candidateCode} />
     <input type="hidden" name="sort" value={sort} />
-    {mode === "add" ? <button name="operation" value="shortlist"
-      className="rounded-lg border border-emerald-700 px-3 py-2 text-sm font-semibold text-emerald-900">Shortlist privately</button> : mode === "withdraw"
-      ? <button name="operation" value="withdraw" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Withdraw invitation</button> : <>
-      {canInvite ? <button name="operation" value="invite"
-        className="rounded-lg bg-emerald-900 px-3 py-2 text-sm font-semibold text-white">Send invitation</button>
+    {mode === "add" ? <ActionButton name="operation" value="shortlist" variant="secondary" pendingLabel="Shortlisting…">Shortlist privately</ActionButton> : <>
+      {canInvite ? <ActionButton name="operation" value="invite" pendingLabel="Sending…">Send invitation</ActionButton>
         : <span className="text-sm text-slate-500">Invitation unavailable</span>}
-      <button name="operation" value="archive" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Remove</button>
+      <ActionButton name="operation" value="archive" variant="quiet" pendingLabel="Removing…">Remove</ActionButton>
     </>}
   </form>;
 }

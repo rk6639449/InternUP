@@ -1,5 +1,23 @@
+import Link from "next/link";
+import { signInAction } from "@/app/actions";
+import { AuthLayout } from "@/components/auth-layout";
+import { ActionButton } from "@/components/action-button";
+import { PasswordField } from "@/components/password-field";
+import { Notice } from "@/components/ui";
+
 export const instant = false;
-import Link from "next/link"; import { signInAction } from "@/app/actions";
-export default async function Page({ searchParams }: {searchParams:Promise<{error?:string;reset?:string}>}) { const q=await searchParams; return <main className="mx-auto max-w-lg px-6 py-16"><Link href="/">Kasauti</Link><h1 className="mt-8 text-3xl font-semibold">Sign in</h1>{q.error&&<p role="alert" className="mt-4 text-red-700">Sign-in failed. Check your details or verify your email.</p>}{q.reset&&<p>Password updated. Sign in with the new password.</p>}<form action={signInAction} className="mt-6 space-y-4"><label className="block">Email<input name="email" type="email" autoComplete="email" required className="mt-1 w-full rounded border p-3"/></label><label className="block">Password<input name="password" type="password" autoComplete="current-password" required className="mt-1 w-full rounded border p-3"/></label><button className="w-full rounded bg-emerald-800 p-3 text-white">Sign in</button></form><nav className="mt-5 flex justify-between"><Link href="/forgot-password">Forgot password?</Link><Link href="/register">Create account</Link></nav></main> }
 
-
+export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string; reset?: string }> }) {
+  const { error, reset } = await searchParams;
+  return <AuthLayout title="Welcome back" description="Sign in to your Kasauti account.">
+    {error && <Notice tone="error" className="mb-4">Check your email and password. If you just registered, verify your email first.</Notice>}
+    {reset && <Notice tone="success" className="mb-4">Password updated. Sign in with your new password.</Notice>}
+    <form action={signInAction} className="space-y-4">
+      <label className="field-label">Email<input className="field-control" name="email" type="email" autoComplete="email" required /></label>
+      <PasswordField />
+      <div className="flex justify-end"><Link href="/forgot-password" className="text-link inline-flex min-h-9 items-center">Forgot password?</Link></div>
+      <ActionButton className="w-full" pendingLabel="Signing in…">Sign in</ActionButton>
+    </form>
+    <p className="mt-5 border-t border-line pt-4 text-sm text-muted">New to Kasauti? <Link href="/register" className="text-link">Create an account</Link></p>
+  </AuthLayout>;
+}

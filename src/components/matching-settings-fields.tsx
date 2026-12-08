@@ -2,7 +2,7 @@ import Link from "next/link";
 import { WORK_MODES } from "@/features/matching/types";
 import type { loadMatchingSettings } from "@/features/matching/settings";
 
-const input = "mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2.5";
+const input = "field-control mt-1 font-normal";
 const displayModes = { remote: "Remote", onsite: "On-site", hybrid: "Hybrid" };
 
 export function MatchingSettingsFields({ settings, visible }: {
@@ -13,17 +13,17 @@ export function MatchingSettingsFields({ settings, visible }: {
   const { window, windows, preferences: p } = settings;
   const extra = p?.non_negotiable_requirements;
   const requirements = extra && typeof extra === "object" && !Array.isArray(extra) ? extra : {};
-  return <div className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4">
+  return <div className="panel grid min-w-0 gap-4 p-4 text-sm sm:p-5">
     <input type="hidden" name="saveMatchingSettings" value="yes" />
     <input type="hidden" name="windowId" value={window?.id ?? ""} />
     <h2 className="font-semibold">Availability and matching preferences</h2>
     {windows.length > 0 && <div className="flex flex-wrap gap-2 text-sm">
       {windows.map((item) => <Link key={item.id} href={`/student/onboarding?window=${item.id}`}
         aria-current={window?.id === item.id ? "true" : undefined}
-        className={`rounded-full border px-3 py-1 ${window?.id === item.id ? "bg-emerald-50 font-semibold" : ""}`}>
+        className={`button button-secondary ${window?.id === item.id ? "bg-brand-soft! text-brand!" : ""}`}>
         {item.starts_on} to {item.ends_on_exclusive}
       </Link>)}
-      <Link href="/student/onboarding?window=new" className="rounded-full border px-3 py-1 text-emerald-900">Add availability window</Link>
+      <Link href="/student/onboarding?window=new" className="button button-quiet">Add availability window</Link>
     </div>}
     <div className="grid gap-3 sm:grid-cols-2">
       <label>Availability start<input name="availableFrom" type="date" defaultValue={window?.starts_on} className={input} /></label>

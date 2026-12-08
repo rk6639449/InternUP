@@ -2,20 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { adminResolveFlagAction, adminReviewEmployerAction, adminSetInternshipStatusAction } from "@/app/actions";
 import { DashboardShell, PageHeading, StatCard, StatusBadge } from "@/components/dashboard-shell";
+import { ActionButton } from "@/components/action-button";
+import { Notice } from "@/components/ui";
 import { SkillSelector } from "@/components/skill-selector";
 import { loadSkillCatalog } from "@/lib/skills/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
-
-const nav = [
-  { label: "Overview", href: "/admin/dashboard", icon: "⌂" },
-  { label: "Employer verification", href: "/admin/dashboard#verification", icon: "◉" },
-  { label: "Internship review", href: "/admin/dashboard#internships", icon: "▤" },
-  { label: "Trust & safety", href: "/admin/dashboard#flags", icon: "⚑" },
-  { label: "Audit log", href: "/admin/dashboard#audit", icon: "⌁" },
-  { label: "Skill catalog", href: "/admin/dashboard#skills", icon: "✳" },
-];
 
 function safeHttpUrl(value: string) {
   try {
@@ -30,8 +23,9 @@ function date(value: string) {
   return new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
 
-export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ error?: string; code?: string; reviewed?: string; updated?: string; flagged?: string; verification?: string }> }) {
+export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ error?: string; code?: string; reviewed?: string; updated?: string; flagged?: string; verification?: string; q?: string }> }) {
   const query = await searchParams;
+  const search = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
   const verificationFilter = ["pending", "under_review", "verified", "rejected", "all"].includes(query.verification ?? "") ? query.verification ?? "pending" : "pending";
   const s = await createClient();
   const { data: { user } } = await s.auth.getUser();
@@ -72,33 +66,54 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     internshipIds.length ? s.from("internships").select("id,employer_profile_id,current_terms_version_id,status").in("id", internshipIds) : Promise.resolve({ data: [] }),
   ]);
 
-  return <DashboardShell name={profile.full_name} role="Platform admin" items={nav}>
-    <PageHeading eyebrow="Kasauti administration" title="Review workspace" description="Verify organizations, moderate postings, resolve safety flags, and inspect the append-only audit trail." />
-    {(query.reviewed || query.updated || query.flagged) && <p role="status" className="mb-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950">Your review decision was saved.</p>}
-    {query.error && <p role="alert" className="mb-5 rounded-xl bg-rose-50 p-4 text-sm text-rose-900">The action failed. Review the selected record and try again.{query.code && <span className="ml-2 font-mono text-xs">Reference: {query.code}</span>}</p>}
+  const verificationRows = (verifications ?? []).filter((item) => {
+    if (!search) return true;
+    const org = organizations?.find((row) => row.id === item.employer_profile_id);
+    const submitter = submitters?.find((row) => row.id === item.submitted_by);
+    return [org?.organization_name, org?.district, org?.industry, submitter?.full_name].some((field) => field?.toLocaleLowerCase("en-IN").includes(search.toLocaleLowerCase("en-IN")));
+  });
 
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <StatCard label="Students" value={studentCount.count ?? 0} detail="Active student profiles" icon="◎" />
-      <StatCard label="Organizations" value={employerCount.count ?? 0} detail="Employer profiles" icon="◉" />
-      <StatCard label="Internships" value={internshipCount.count ?? 0} detail="All posting states" icon="▤" />
-      <StatCard label="Verification queue" value={pendingVerificationCount.count ?? 0} detail="Awaiting an organization decision" icon="⌛" />
-      <StatCard label="Pakka review" value={pendingReviewCount.count ?? 0} detail="Postings held for admin review" icon="⚑" />
-      <StatCard label="Open safety flags" value={openFlagCount.count ?? 0} detail="Open or under review" icon="!" />
+  return <DashboardShell name={profile.full_name} role="Platform admin">
+    <PageHeading title="Review workspace" />
+    {(query.reviewed || query.updated || query.flagged) && <Notice tone="success" className="mb-4">Decision saved.</Notice>}
+    {query.error && <Notice tone="error" className="mb-4">The action failed. Review the selected record and try again.{query.code && <span className="ml-2 font-mono text-xs">Reference {query.code}</span>}</Notice>}
+
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      <StatCard label="Active students" value={studentCount.count ?? 0} />
+      <StatCard label="Organizations" value={employerCount.count ?? 0} />
+      <StatCard label="Internships" value={internshipCount.count ?? 0} />
+      <StatCard label="Pending verifications" value={pendingVerificationCount.count ?? 0} />
+      <StatCard label="Postings in Pakka review" value={pendingReviewCount.count ?? 0} />
+      <StatCard label="Open safety flags" value={openFlagCount.count ?? 0} />
     </div>
 
     <section id="verification" className="mt-8 scroll-mt-24">
-      <div className="mb-4"><h2 className="text-xl font-semibold">Employer verification</h2><p className="mt-1 text-sm text-slate-500">Confirm the organization details before enabling publishing.</p><nav aria-label="Employer verification filter" className="mt-4 flex flex-wrap gap-2">{[["pending","Pending"],["under_review","In review"],["verified","Verified"],["rejected","Rejected"],["all","All"]].map(([value,label])=><Link key={value} href={`/admin/dashboard?verification=${value}#verification`} aria-current={verificationFilter===value?"page":undefined} className={`rounded-full border px-3 py-1.5 text-sm ${verificationFilter===value?"border-emerald-800 bg-emerald-50 font-semibold text-emerald-950":"border-slate-200 text-slate-600"}`}>{label}</Link>)}</nav></div>
-      {verifications?.length ? <div className="space-y-4">{verifications.map((item) => {
+      <h2 className="mb-3 text-lg font-semibold">Employer verification</h2>
+      <div className="panel mb-3 p-4">
+        <nav aria-label="Employer verification filter" className="mb-3 flex flex-wrap gap-1.5">{[["pending","Pending"],["under_review","In review"],["verified","Verified"],["rejected","Rejected"],["all","All"]].map(([value, label]) =>
+          <Link key={value} href={`/admin/dashboard?verification=${value}${search ? `&q=${encodeURIComponent(search)}` : ""}#verification`}
+            aria-current={verificationFilter === value ? "page" : undefined} className={`button ${verificationFilter === value ? "button-primary" : "button-secondary"}`}>{label}</Link>)}</nav>
+        <form method="get" action="/admin/dashboard#verification" className="flex flex-wrap items-end gap-2.5">
+          <input type="hidden" name="verification" value={verificationFilter} />
+          <label className="field-label min-w-0 flex-1 basis-44">Search verification queue<input className="field-control" type="search" name="q" defaultValue={search} maxLength={100} placeholder="Organization, submitter, or district" /></label>
+          <button className="button button-secondary">Search</button>
+        </form>
+      </div>
+      {verificationRows.length ? <div className="panel divide-y divide-line">{verificationRows.map((item) => {
         const org = organizations?.find((row) => row.id === item.employer_profile_id);
         const submitter = submitters?.find((row) => row.id === item.submitted_by);
-        return <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+        return <article key={item.id} className="p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-lg font-semibold">{org?.organization_name ?? "Organization"}</h3><p className="mt-1 text-sm text-slate-500">{org?.industry ?? "Industry not set"}{org?.district ? ` · ${org.district}` : ""} · Submitted by {submitter?.full_name ?? "employer user"} · {date(item.created_at)}</p></div><StatusBadge value={item.review_status} /></div>
           <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2"><p><span className="text-slate-500">GSTIN:</span> {item.gstin ?? "Not provided"}</p><p><span className="text-slate-500">Udyam:</span> {item.udyam_registration ?? "Not provided"}</p>{org?.website_url && <p><span className="text-slate-500">Website:</span> <a href={org.website_url} target="_blank" rel="noreferrer" className="text-emerald-800 underline">{org.website_url}</a></p>}</div>
           {item.evidence_references.length > 0 && <div className="mt-4"><h4 className="text-sm font-semibold">Evidence references</h4><ul className="mt-1 list-inside list-disc space-y-1 text-sm">{item.evidence_references.map((reference: string) => <li key={reference}>{safeHttpUrl(reference) ? <a href={reference} target="_blank" rel="noreferrer" className="break-all text-emerald-800 underline">{reference}</a> : <span className="break-all text-slate-600">{reference}</span>}</li>)}</ul></div>}
           {item.review_reason && <p className="mt-3 text-sm text-rose-800">Previous reviewer note: {item.review_reason}</p>}
-          {(["pending", "under_review"].includes(item.review_status)) ? <form action={adminReviewEmployerAction} className="mt-5 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-[1fr_auto_auto] sm:items-end"><input type="hidden" name="verificationId" value={item.id} /><label className="text-sm font-medium">Reviewer note<textarea name="reason" rows={2} maxLength={1000} placeholder="Required when rejecting" className="mt-1 block w-full rounded-lg border border-slate-300 p-2.5 font-normal" /></label><div><button name="decision" value="verified" className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white">Verify employer</button><p className="mt-1 text-xs text-slate-500">Reject needs a reason (5+ characters).</p></div><button name="decision" value="rejected" className="rounded-lg border border-rose-300 px-4 py-2.5 text-sm font-semibold text-rose-800">Reject</button></form> : <p className="mt-4 border-t border-slate-100 pt-4 text-sm text-slate-600">Decision: <span className="font-semibold capitalize">{item.review_status}</span>{item.review_reason ? ` · ${item.review_reason}` : ""}</p>}
+          {(["pending", "under_review"].includes(item.review_status)) && <form action={adminReviewEmployerAction} className="mt-4 grid gap-3 border-t border-line pt-4">
+            <input type="hidden" name="verificationId" value={item.id} />
+            <label className="field-label">Reviewer note<textarea name="reason" rows={2} maxLength={1000} placeholder="At least 5 characters when rejecting" className="field-control" /></label>
+            <div className="flex flex-wrap gap-2.5"><ActionButton name="decision" value="verified" pendingLabel="Saving…">Verify employer</ActionButton><ActionButton name="decision" value="rejected" variant="danger" pendingLabel="Saving…">Reject</ActionButton></div>
+          </form>}
         </article>;
-      })}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No employer verifications are waiting for review.</div>}
+      })}</div> : <div className="panel p-4 text-sm text-muted">{search ? "No verification requests match your search." : "No verification requests in this view."}</div>}
     </section>
 
     <section id="internships" className="mt-10 scroll-mt-24">
@@ -120,7 +135,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         const internship = flagInternships?.find((row) => row.id === flag.internship_id);
         const term = terms?.find((row) => row.id === internship?.current_terms_version_id);
         const org = organizations?.find((row) => row.id === internship?.employer_profile_id);
-        return <article key={flag.id} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">{flag.reason_code.replaceAll("_", " ")}</h3><p className="mt-1 text-sm text-slate-500">{term?.title ?? "Internship"} · {org?.organization_name ?? "Organization"} · Severity {flag.severity} · {flag.source.replaceAll("_", " ")}</p></div><StatusBadge value={flag.status} /></div><pre className="mt-3 overflow-auto rounded-lg bg-slate-50 p-3 text-xs text-slate-600">{JSON.stringify(flag.safe_evidence, null, 2)}</pre><form action={adminResolveFlagAction} className="mt-4 flex flex-wrap items-end gap-2"><input type="hidden" name="flagId" value={flag.id} /><label className="min-w-64 flex-1 text-sm font-medium">Resolution note<input name="note" minLength={5} maxLength={2000} required className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" /></label><button name="resolution" value="resolved" className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white">Resolve</button><button name="resolution" value="dismissed" className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold">Dismiss</button></form></article>;
+        return <article key={flag.id} className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">{flag.reason_code.replaceAll("_", " ")}</h3><p className="mt-1 text-sm text-slate-500">{term?.title ?? "Internship"} · {org?.organization_name ?? "Organization"} · Severity {flag.severity} · {flag.source.replaceAll("_", " ")}</p></div><StatusBadge value={flag.status} /></div><pre className="mt-3 overflow-auto rounded-lg bg-slate-50 p-3 text-xs text-slate-600">{JSON.stringify(flag.safe_evidence, null, 2)}</pre><form action={adminResolveFlagAction} className="mt-4 flex flex-wrap items-end gap-2"><input type="hidden" name="flagId" value={flag.id} /><label className="min-w-0 flex-1 basis-48 text-sm font-medium">Resolution note<input name="note" minLength={5} maxLength={2000} required className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" /></label><button name="resolution" value="resolved" className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white">Resolve</button><button name="resolution" value="dismissed" className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold">Dismiss</button></form></article>;
       })}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No open flags or reports.</div>}
     </section>
 
@@ -133,7 +148,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     </section>
 
     <section id="audit" className="mt-10 scroll-mt-24">
-      <div className="mb-4"><h2 className="text-xl font-semibold">Recent audit activity</h2><p className="mt-1 text-sm text-slate-500">Security events are append-only and exclude raw applicant data.</p></div>
+      <div className="mb-4"><h2 className="text-xl font-semibold">Recent audit activity</h2></div>
       {audit?.length ? <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><ul className="divide-y divide-slate-100">{audit.map((entry) => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm"><span className="font-medium">{entry.action.replaceAll(".", " · ")}</span><span className="text-slate-500">{entry.entity_type} · {entry.entity_id ? `${entry.entity_id.slice(0, 8)}…` : ""} · {date(entry.created_at)}</span></li>)}</ul></div> : <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No audit events yet.</p>}
     </section>
   </DashboardShell>;

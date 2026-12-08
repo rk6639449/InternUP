@@ -6,16 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
 
-const nav = [
-  { label: "Overview", href: "/employer/dashboard", icon: "⌂" },
-  { label: "Post Internship", href: "/employer/post-internship", icon: "＋" },
-  { label: "My Internships", href: "/employer/internships", icon: "▤" },
-  { label: "Candidate Recommendations", href: "/employer/shortlists", icon: "◎" },
-  { label: "Offers", href: "/employer/offers", icon: "✉" },
-  { label: "Organization Profile", href: "/employer/organization", icon: "◉" },
-  { label: "Settings", href: "/employer/settings", icon: "⚙" },
-];
-
 function list(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
@@ -45,8 +35,8 @@ export default async function EmployerInternshipPreview({ params }: { params: Pr
   const responsibilities = terms?.responsibilities ?? list(content?.responsibilities);
   const objectives = terms?.learning_objectives ?? list(content?.learningObjectives);
 
-  return <DashboardShell name={profile.full_name} role="Employer" items={nav} activeHref="/employer/internships">
-    <PageHeading eyebrow="Employer workspace · Preview" title={title} description="Review the role information and published terms before sharing the opportunity with students." action={<Link href="/employer/internships" className="text-sm font-semibold text-emerald-800">← My internships</Link>} />
+  return <DashboardShell name={profile.full_name} role="Employer" activeHref="/employer/internships">
+    <PageHeading title={title} description="Review the role information and published terms before sharing the opportunity with students." action={<Link href="/employer/internships" className="text-sm font-semibold text-emerald-800">← My internships</Link>} />
     <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
       <StatusBadge value={filled ? "Position filled" : internship.status} />
       <span className="text-sm text-slate-600">{terms && seats ? `${seats.remaining_positions} of ${seats.total_positions} seats remaining`

@@ -5,6 +5,9 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { employerOnboardingAction } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";
+import { ActionButton } from "@/components/action-button";
+import { SetupFrame } from "@/components/setup-frame";
+import { Notice } from "@/components/ui";
 
 const messages: Record<string, string> = {
   invalid: "Check the required fields and choose a valid organization type.",
@@ -20,13 +23,11 @@ const codeHelp: Record<string, string> = {
 
 export default function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
-      <h1 className="text-3xl font-semibold">Employer onboarding</h1>
-      <p className="mt-2 text-zinc-600">Organization verification remains pending until reviewed.</p>
+    <SetupFrame title="Set up your organization" description="An administrator will review your details before you can publish internships.">
       <Suspense fallback={<EmployerOnboardingFormSkeleton />}>
         <EmployerOnboardingForm searchParams={searchParams} />
       </Suspense>
-    </main>
+    </SetupFrame>
   );
 }
 
@@ -56,13 +57,13 @@ async function EmployerOnboardingForm({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-4 leading-6 text-red-800">{messages[error] ?? messages.save}{code && <span className="mt-1 block text-sm">Database code {code}: {codeHelp[code] ?? "Check the corresponding Supabase or Vercel server log."}</span>}</p>}
-      <form action={employerOnboardingAction} className="mt-8 grid gap-4">
-        <label>Organization name<input name="organizationName" minLength={2} maxLength={200} required className="mt-1 block w-full rounded border p-3" /></label>
-        <label>Organization type<select name="organizationType" required className="mt-1 block w-full rounded border p-3">{["company", "startup", "msme", "nonprofit", "public_sector"].map((value) => <option key={value} value={value}>{value.replace("_", " ")}</option>)}</select></label>
-        <label>Industry<input name="industry" minLength={2} maxLength={100} required className="mt-1 block w-full rounded border p-3" /></label>
-        <label>District<input name="district" minLength={2} maxLength={100} required className="mt-1 block w-full rounded border p-3" /></label>
-        <button className="rounded bg-emerald-800 p-3 text-white">Submit for verification</button>
+      {error && <Notice tone="error" className="mb-4">{messages[error] ?? messages.save}{code && <span className="mt-1 block text-xs" title={codeHelp[code]}>Reference {code}</span>}</Notice>}
+      <form action={employerOnboardingAction} className="panel grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+        <label className="field-label">Organization name<input name="organizationName" minLength={2} maxLength={200} required className="field-control" /></label>
+        <label className="field-label">Organization type<select name="organizationType" required className="field-control">{["company", "startup", "msme", "nonprofit", "public_sector"].map((value) => <option key={value} value={value}>{value === "msme" ? "MSME" : value.replace("_", " ")}</option>)}</select></label>
+        <label className="field-label">Industry<input name="industry" minLength={2} maxLength={100} required className="field-control" /></label>
+        <label className="field-label">District<input name="district" minLength={2} maxLength={100} required className="field-control" /></label>
+        <ActionButton pendingLabel="Submitting…" className="sm:col-span-2 sm:justify-self-start">Submit for verification</ActionButton>
       </form>
     </>
   );

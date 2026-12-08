@@ -1,4 +1,19 @@
+import Link from "next/link";
+import { forgotPasswordAction } from "@/app/actions";
+import { ActionButton } from "@/components/action-button";
+import { AuthLayout } from "@/components/auth-layout";
+import { Notice } from "@/components/ui";
+
 export const instant = false;
-import { forgotPasswordAction } from "@/app/actions"; export default async function Page({searchParams}:{searchParams:Promise<{sent?:string}>}){const q=await searchParams;return <main className="mx-auto max-w-lg px-6 py-16"><h1 className="text-3xl font-semibold">Reset password</h1><p className="mt-3">If an account matches, we’ll send recovery instructions.</p>{q.sent&&<p className="mt-3">Check your inbox if the account exists.</p>}<form action={forgotPasswordAction} className="mt-6 space-y-4"><label className="block">Email<input name="email" type="email" required className="mt-1 w-full rounded border p-3"/></label><button className="rounded bg-emerald-800 p-3 text-white">Send recovery email</button></form></main>}
 
-
+export default async function Page({ searchParams }: { searchParams: Promise<{ sent?: string }> }) {
+  const { sent } = await searchParams;
+  return <AuthLayout title="Reset your password" description="Enter the email address you use to sign in.">
+    {sent && <Notice tone="success" className="mb-4">If there’s an account with that email, a recovery link is on its way.</Notice>}
+    <form action={forgotPasswordAction} className="space-y-4">
+      <label className="field-label">Email<input className="field-control" name="email" type="email" autoComplete="email" required /></label>
+      <ActionButton className="w-full" pendingLabel="Sending email…">Send recovery email</ActionButton>
+    </form>
+    <Link className="text-link mt-5 inline-flex min-h-10 items-center" href="/login">Back to sign in</Link>
+  </AuthLayout>;
+}

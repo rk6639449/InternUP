@@ -6,8 +6,9 @@ export function percentage(value: number) {
 }
 
 export function MatchBadge({ score }: { score: number }) {
-  return <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1.5 text-sm font-semibold text-emerald-950">
-    {matchLabel(score)} · {percentage(score)}
+  return <span className="inline-flex shrink-0 items-baseline gap-1.5 rounded-md bg-brand-soft px-2.5 py-1.5 text-brand-dark">
+    <strong className="text-[1.0625rem] leading-none font-semibold tabular-nums">{percentage(score)}</strong>
+    <span className="text-xs font-medium">{matchLabel(score)}</span>
   </span>;
 }
 

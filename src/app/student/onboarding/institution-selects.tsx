@@ -25,20 +25,20 @@ export function InstitutionSelects({
 
   return (
     <>
-      <label>University
-        <select name="universityId" value={universityId} onChange={(event) => { setUniversityId(event.target.value); setCollegeId(""); setProgramId(""); }} className="mt-1 block w-full rounded border p-3">
+      <label className="field-label">University
+        <select name="universityId" value={universityId} onChange={(event) => { setUniversityId(event.target.value); setCollegeId(""); setProgramId(""); }} className="field-control">
           <option value="">Skip for now</option>
           {universities.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select>
       </label>
-      <label>College
-        <select name="collegeId" value={collegeId} onChange={(event) => { setCollegeId(event.target.value); setProgramId(""); }} disabled={!universityId} className="mt-1 block w-full rounded border p-3 disabled:bg-zinc-100">
+      <label className="field-label">College
+        <select name="collegeId" value={collegeId} onChange={(event) => { setCollegeId(event.target.value); setProgramId(""); }} disabled={!universityId} className="field-control">
           <option value="">Skip for now</option>
           {filteredColleges.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select>
       </label>
-      <label>Program
-        <select name="programId" value={programId} onChange={(event) => setProgramId(event.target.value)} disabled={!collegeId} className="mt-1 block w-full rounded border p-3 disabled:bg-zinc-100">
+      <label className="field-label">Program
+        <select name="programId" value={programId} onChange={(event) => setProgramId(event.target.value)} disabled={!collegeId} className="field-control">
           <option value="">Skip for now</option>
           {filteredPrograms.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
         </select>

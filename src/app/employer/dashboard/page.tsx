@@ -7,16 +7,6 @@ import { loadRecruitmentStats } from "@/features/shortlists/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
-const nav = [
-  { label: "Overview", href: "/employer/dashboard", icon: "⌂" },
-  { label: "Post Internship", href: "/employer/post-internship", icon: "＋" },
-  { label: "My Internships", href: "/employer/internships", icon: "▤" },
-  { label: "Candidate Recommendations", href: "/employer/shortlists", icon: "◎" },
-  { label: "Offers", href: "/employer/offers", icon: "✉" },
-  { label: "Organization Profile", href: "/employer/organization", icon: "◉" },
-  { label: "Settings", href: "/employer/settings", icon: "⚙" },
-];
-
 export default function Page() {
   return <Suspense fallback={<p role="status" className="p-6">Loading your employer dashboard…</p>}><EmployerDashboard /></Suspense>;
 }
@@ -42,22 +32,22 @@ async function EmployerDashboard() {
   const shortlistCount = stats?.reduce((count, row) => count + row.shortlist_count, 0);
   const acceptedCount = stats?.reduce((count, row) => count + row.accepted_count, 0);
 
-  return <DashboardShell name={profile.full_name} role="Employer" items={nav} activeHref="/employer/dashboard">
-    <PageHeading eyebrow="Employer workspace" title={`Welcome, ${profile.full_name.split(" ")[0]}`} description="Manage your organization and track internship recruitment."
-      action={<Link href="/employer/organization" className="rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white">Edit organization</Link>} />
+  return <DashboardShell name={profile.full_name} role="Employer" activeHref="/employer/dashboard">
+    <PageHeading title={`Welcome, ${profile.full_name.split(" ")[0]}`} description="Manage your organization and track internship recruitment."
+      action={<Link href="/employer/post-internship" className="button button-primary">Post an internship</Link>} />
     <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
       <span className="font-medium">Organization verification</span><StatusBadge value={organization?.verification_status ?? "pending"} />
     </div>
     {!stats && <p role="alert" className="mb-4 text-sm text-rose-900">Recruitment counts couldn’t load. Refresh to try again.</p>}
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard label="Draft internships" value={draftCount ?? "—"} detail="Saved opportunities" icon="▤" />
-      <StatCard label="Published" value={publishedCount ?? "—"} detail="Published internships" icon="↗" />
-      <StatCard label="Private shortlist" value={shortlistCount ?? "—"} detail="Saved candidates and invitations" icon="◎" />
-      <StatCard label="Accepted offers" value={acceptedCount ?? "—"} detail="Confirmed internships" icon="✉" />
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+      <StatCard label="Drafts" value={draftCount ?? "—"} />
+      <StatCard label="Published" value={publishedCount ?? "—"} />
+      <StatCard label="Private shortlist" value={shortlistCount ?? "—"} />
+      <StatCard label="Accepted offers" value={acceptedCount ?? "—"} />
     </div>
     <div className="mt-6 grid gap-5 lg:grid-cols-2">
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="font-semibold">Organization</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Organization</h2><Link href="/employer/organization" className="text-link">Edit organization →</Link></div>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
           <div><dt className="text-slate-500">Name</dt><dd>{organization?.organization_name ?? "Not configured"}</dd></div>
           <div><dt className="text-slate-500">Industry</dt><dd>{organization?.industry ?? "—"}</dd></div>

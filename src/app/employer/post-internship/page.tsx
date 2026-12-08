@@ -7,16 +7,6 @@ import { loadSkillCatalog } from "@/lib/skills/server";
 
 export const instant = false;
 
-const nav = [
-  { label: "Overview", href: "/employer/dashboard", icon: "⌂" },
-  { label: "Post Internship", href: "/employer/post-internship", icon: "＋" },
-  { label: "My Internships", href: "/employer/internships", icon: "▤" },
-  { label: "Candidate Recommendations", href: "/employer/shortlists", icon: "◎" },
-  { label: "Offers", href: "/employer/offers", icon: "✉" },
-  { label: "Organization Profile", href: "/employer/organization", icon: "◉" },
-  { label: "Settings", href: "/employer/settings", icon: "⚙" },
-];
-
 function asFormValues(content: Record<string, unknown> | null): Record<string, string> {
   if (!content) return {};
   const result: Record<string, string> = {};
@@ -97,8 +87,8 @@ export default async function PostInternshipPage({ searchParams }: {
   const content = (draftContent?.content ?? null) as Record<string, unknown> | null;
   const initial = asFormValues(content);
 
-  return <DashboardShell name={profile.full_name} role="Employer" items={nav} activeHref="/employer/post-internship">
-    <PageHeading eyebrow="Employer workspace" title={internshipId ? "Continue your draft" : "Post an internship"} description="Describe the real work, review the generated details, and publish clear terms for students." action={<Link href="/employer/internships" className="text-sm font-semibold text-emerald-800">My internships →</Link>} />
+  return <DashboardShell name={profile.full_name} role="Employer" activeHref="/employer/post-internship">
+    <PageHeading title={internshipId ? "Continue your draft" : "Post an internship"} description="Describe the real work, review the generated details, and publish clear terms for students." action={<Link href="/employer/internships" className="text-sm font-semibold text-emerald-800">My internships →</Link>} />
     {query.saved && <p role="status" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">Draft saved. You can return and finish it any time.</p>}
     {query.error && <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
       <p>{errors[query.error] ?? "The request could not be completed."}{query.code && <span className="ml-2 font-mono text-xs">Reference: {query.code}</span>}</p>

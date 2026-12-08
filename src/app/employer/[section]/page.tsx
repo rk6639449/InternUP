@@ -7,15 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
 
-const nav = [
-  { label: "Overview", href: "/employer/dashboard", icon: "⌂" },
-  { label: "Post Internship", href: "/employer/post-internship", icon: "＋" },
-  { label: "My Internships", href: "/employer/internships", icon: "▤" },
-  { label: "Candidate Recommendations", href: "/employer/shortlists", icon: "◎" },
-  { label: "Offers", href: "/employer/offers", icon: "✉" },
-  { label: "Organization Profile", href: "/employer/organization", icon: "◉" },
-  { label: "Settings", href: "/employer/settings", icon: "⚙" },
-];
 const labels: Record<string, string> = { internships: "My internships", offers: "Offers", settings: "Settings" };
 const descriptions: Record<string, string> = {
   internships: "Create, edit, and manage the opportunities owned by your organization.",
@@ -87,8 +78,8 @@ export default async function EmployerSection({ params, searchParams }: { params
     body = <div className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="font-semibold">Account settings</h2><p className="mt-2 text-sm leading-6 text-slate-600">Update organization details and review verification status from the organization profile.</p><Link href="/employer/organization" className="mt-5 inline-flex rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white">Organization profile</Link></div>;
   }
 
-  return <DashboardShell name={profile.full_name} role="Employer" items={nav} activeHref={`/employer/${section}`}>
-    <PageHeading eyebrow="Employer workspace" title={labels[section]} description={descriptions[section]} action={section === "internships" ? <Link href="/employer/post-internship" className="rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white">＋ New internship</Link> : undefined} />
+  return <DashboardShell name={profile.full_name} role="Employer" activeHref={`/employer/${section}`}>
+    <PageHeading title={labels[section]} description={descriptions[section]} action={section === "internships" ? <Link href="/employer/post-internship" className="rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white">＋ New internship</Link> : undefined} />
     {query.saved && <p role="status" className="mb-5 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">Your change was saved.</p>}
     {query.error && <p role="alert" className="mb-5 rounded-xl bg-rose-50 p-3 text-sm text-rose-900">Could not change this internship status. Check that your organization is verified before publishing.{query.code && <span className="ml-2 font-mono text-xs">Reference: {query.code}</span>}</p>}
     {body}

@@ -37,7 +37,7 @@ export function SkillSelector({
           const selected = categories.ids.includes(category.id);
           return <button key={category.id} type="button" aria-pressed={selected}
             onClick={() => categories.onChange(selected ? categories.ids.filter((id) => id !== category.id) : [...categories.ids, category.id])}
-            className={`rounded-full border px-3 py-1.5 text-sm ${selected ? "border-emerald-800 bg-emerald-800 text-white" : "border-slate-300 text-slate-700 hover:border-emerald-800"}`}>
+            className={`min-h-10 rounded-lg border px-3 py-1.5 text-sm ${selected ? "border-brand bg-brand-soft font-semibold text-brand-dark" : "border-line text-muted hover:border-brand"}`}>
             {category.name}
           </button>;
         })}
@@ -48,23 +48,23 @@ export function SkillSelector({
       {skills && skills.ids.length > 0 && <div className="mb-3 flex flex-wrap gap-2">
         {skills.ids.map((id) => <button key={id} type="button" aria-label={`Remove ${labels.get(id) ?? id}`}
           onClick={() => skills.onChange(skills.ids.filter((value) => value !== id))}
-          className="rounded-full bg-emerald-100 px-3 py-1 text-sm text-emerald-950">
+          className="min-h-10 rounded-lg bg-brand-soft px-3 py-1 text-sm font-medium text-brand-dark">
           {labels.get(id) ?? id} <span aria-hidden="true">×</span>
         </button>)}
       </div>}
       <label htmlFor={searchId} className="sr-only">Search {skills?.label ?? label}</label>
       <input id={searchId} type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search all skills by name or alias" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
+        placeholder="Search by skill or alias" className="field-control" />
       {skills && skills.ids.length >= maxSkills && <p role="status" className="mt-2 text-sm">You can select up to {maxSkills} skills.</p>}
-      {visible.length ? <ul className="mt-2 grid max-h-56 gap-2 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
+      {visible.length ? <ul className="mt-2 grid max-h-60 gap-1 overflow-y-auto rounded-lg border border-line p-2 sm:grid-cols-2">
         {visible.map((skill) => {
           const selected = skills?.ids.includes(skill.id) ?? false;
           return <li key={skill.id}>
-            {skills ? <label className="flex items-start gap-2 text-sm text-slate-800">
+            {skills ? <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md p-2 text-sm text-ink hover:bg-surface-quiet">
               <input type="checkbox" checked={selected}
                 disabled={!selected && (unavailableSkillIds.includes(skill.id) || skills.ids.length >= maxSkills)}
                 onChange={() => skills.onChange(selected ? skills.ids.filter((id) => id !== skill.id) : [...skills.ids, skill.id])}
-                className="mt-1" />
+                className="size-4" />
               <span>{skill.name}</span>
             </label> : <div>
               <p className="text-sm font-medium">{skill.name}</p>

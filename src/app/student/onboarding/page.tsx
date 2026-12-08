@@ -3,6 +3,7 @@ export const instant = false;
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { studentOnboardingAction } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";
 import { InstitutionSelects } from "./institution-selects";
@@ -10,6 +11,9 @@ import { MatchingSettingsFields } from "@/components/matching-settings-fields";
 import { loadMatchingSettings } from "@/features/matching/settings";
 import { StudentTaxonomyFields } from "@/components/student-taxonomy-fields";
 import { loadStudentTaxonomy } from "@/lib/skills/server";
+import { ActionButton } from "@/components/action-button";
+import { SetupFrame } from "@/components/setup-frame";
+import { Notice } from "@/components/ui";
 
 export default function Page({
   searchParams,
@@ -17,22 +21,18 @@ export default function Page({
   searchParams: Promise<{ error?: string; code?: string; window?: string }>;
 }) {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
-      <h1 className="text-3xl font-semibold">Student onboarding</h1>
-      <p className="mt-2 text-zinc-600">
-        Save your profile and return any time before completing it.
-      </p>
+    <SetupFrame title="Student profile" description="Edit your education, availability, and skills. You can save optional details later.">
       <Suspense fallback={<StudentOnboardingFormSkeleton />}>
         <StudentOnboardingForm searchParams={searchParams} />
       </Suspense>
-    </main>
+    </SetupFrame>
   );
 }
 
 function StudentOnboardingFormSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading onboarding form" className="mt-8 grid gap-4">
-      {Array.from({ length: 15 }).map((_, index) => (
+      {Array.from({ length: 4 }).map((_, index) => (
         <div key={index} className="space-y-2">
           <div className="h-4 w-32 animate-pulse rounded bg-zinc-200" />
           <div className="h-12 w-full animate-pulse rounded border bg-zinc-100" />
@@ -57,7 +57,7 @@ async function StudentOnboardingForm({
   if (!user) redirect("/login");
   const { data: p } = await s
     .from("profiles")
-    .select("role,full_name,account_status")
+    .select("role,full_name,account_status,onboarding_completed")
     .eq("id", user.id)
     .maybeSingle();
   if (!p || p.account_status !== "active") redirect("/restricted");
@@ -74,35 +74,36 @@ async function StudentOnboardingForm({
 
   return (
     <>
+      {p.onboarding_completed && <Link href="/student/dashboard" className="text-link mb-4 inline-flex min-h-9 items-center">← Overview</Link>}
       {q.error && (
-        <p role="alert" className="mt-4 text-red-700">
+        <Notice tone="error" className="mb-4">
           {q.error === "invalid"
-            ? "Optional fields are accepted. Any number must be within its range; if both dates are entered, end must follow start."
+            ? "Check the number ranges and make sure any end date follows the start date."
             : q.error === "college" || q.error === "program"
-              ? "Please choose a college under the selected university and a program under that college. The form now fills matching parent IDs automatically; refresh and try again."
+              ? "Choose a college under the selected university and a program under that college."
               : q.error === "taxonomy"
                 ? "Career interests and skills could not be saved. Reload the catalog and try again."
                 : q.error === "matching_settings"
                   ? "Check that the availability window has both dates and maximum weekly hours, the preferred mode is acceptable, and the preferred stipend is at least your minimum."
-                  : <>Your profile could not be saved at step <strong>{q.error}</strong>{q.code ? <> (database code <strong>{q.code}</strong>)</> : null}. This identifies the failed database write.</>}
-        </p>
+                  : <>Your profile couldn’t be saved. Try again.{q.code ? <> Reference {q.code}.</> : null}</>}
+        </Notice>
       )}
       {(!universities?.length || !colleges?.length || !programs?.length) && (
-        <p className="mt-4 rounded border border-amber-300 bg-amber-50 p-3 text-amber-950">
-          Institution options are not configured in this Supabase project yet. You can save the rest of your profile and select these later.
-        </p>
+        <Notice tone="warning" className="mb-4">Institution options aren’t available right now. You can save the rest of your profile and select these later.</Notice>
       )}
-      <form action={studentOnboardingAction} className="mt-8 grid gap-4">
-        <label>
+      <form action={studentOnboardingAction} className="grid gap-4">
+        <section className="panel grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+        <h2 className="font-semibold sm:col-span-2">Personal and education details</h2>
+        <label className="field-label">
           Full name
           <input
             name="fullName"
             defaultValue={p.full_name}
-            className="mt-1 block w-full rounded border p-3"
+            className="field-control"
           />
         </label>
         <InstitutionSelects universities={universities ?? []} colleges={colleges ?? []} programs={programs ?? []} initial={old} />
-        <label>
+        <label className="field-label">
           Academic year
           <input
             name="academicYear"
@@ -110,10 +111,10 @@ async function StudentOnboardingForm({
             min="1"
             max="8"
             defaultValue={old?.academic_year ?? ""}
-            className="mt-1 block w-full rounded border p-3"
+            className="field-control"
           />
         </label>
-        <label>
+        <label className="field-label">
           Semester
           <input
             name="semester"
@@ -121,22 +122,21 @@ async function StudentOnboardingForm({
             min="1"
             max="16"
             defaultValue={old?.semester ?? ""}
-            className="mt-1 block w-full rounded border p-3"
+            className="field-control"
           />
         </label>
-        <label>
+        <label className="field-label">
           Home district
           <input
             name="district"
             defaultValue={old?.home_district ?? ""}
-            className="mt-1 block w-full rounded border p-3"
+            className="field-control"
           />
         </label>
+        </section>
         <MatchingSettingsFields key={settings?.window?.id ?? "new"} settings={settings} visible={old?.visibility_enabled ?? true} />
-        <StudentTaxonomyFields initial={taxonomy} />
-        <button className="rounded bg-emerald-800 p-3 text-white">
-          Save and continue
-        </button>
+        <section className="panel p-4 sm:p-5"><h2 className="mb-3 font-semibold">Career interests and skills</h2><StudentTaxonomyFields initial={taxonomy} /></section>
+        <ActionButton pendingLabel="Saving profile…" className="sm:justify-self-start">Save profile</ActionButton>
       </form>
     </>
   );

@@ -51,28 +51,28 @@ async function Passport({ searchParams }: { searchParams: Query }) {
   const metrics = [["Declared skills", declared.size], ["Assessed skills", assessed.size], ["Demonstrated skills", demonstrated.size],
     ["Pending evaluations", pending], ["Ready assessments", passport?.available.size ?? 0]] as const;
 
-  return <PassportWorkspace name={student.profile.full_name} title="Skill Passport" description="Optional practical assessments help you show what you can do and can improve matches for relevant internships.">
+  return <PassportWorkspace name={student.profile.full_name} title="Skill Passport" description="Manage your skills and show what you can do with optional practical assessments.">
     {notice && <p role="status" className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">{notice}</p>}
     {passport && selection ? <>
-      <dl className="mb-7 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        {metrics.map(([label, value]) => <div key={label} className="rounded-xl border border-slate-200 bg-white p-4">
-          <dt className="text-sm text-slate-600">{label}</dt><dd className="mt-1 text-2xl font-semibold text-emerald-950">{value}</dd>
+      <dl className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
+        {metrics.map(([label, value]) => <div key={label} className="metric">
+          <dt className="text-[0.8125rem] text-muted">{label}</dt><dd className="metric-value">{value}</dd>
         </div>)}
       </dl>
-      {selected && <section id="assessment-skill" className="mb-6 max-w-xl scroll-mt-20">
+      {selected && <section id="assessment-skill" className="panel mb-5 scroll-mt-20">
         <SkillCard id={selected.id} name={selected.name} category={categories.find(({ id }) => id === selected.category_id)?.name ?? ""}
           declared={declared.has(selected.id)} available={passport.available.has(selected.id)} attempts={bySkill.get(selected.id) ?? []} />
       </section>}
       <section className="mb-7">
         <h2 className="mb-3 text-lg font-semibold">Skills and assessments</h2>
         <div className="space-y-3">{categories.map((category) => {
-          const inCategory = skills.filter((skill) => skill.category_id === category.id && (declared.has(skill.id)
+          const inCategory = skills.filter((skill) => skill.id !== selected?.id && skill.category_id === category.id && (declared.has(skill.id)
             || bySkill.has(skill.id) || passport.available.has(skill.id) || selection.categoryIds.includes(category.id)));
           return inCategory.length > 0 && <details key={category.id} open={inCategory.some(({ id }) => declared.has(id) || bySkill.has(id)) || undefined}
-            className="rounded-xl border border-slate-200 bg-white p-4">
-            <summary className="cursor-pointer font-semibold">{category.name}</summary>
-            <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{inCategory.map((skill) => <SkillCard key={skill.id} id={skill.id}
-              name={skill.name} category={category.name} declared={declared.has(skill.id)} available={passport.available.has(skill.id)} attempts={bySkill.get(skill.id) ?? []} />)}</div>
+            className="panel">
+            <summary className="min-h-11 px-4 py-3 text-sm font-semibold">{category.name}</summary>
+            <div className="divide-y divide-line border-t border-line">{inCategory.map((skill) => <SkillCard key={skill.id} id={skill.id}
+              name={skill.name} declared={declared.has(skill.id)} available={passport.available.has(skill.id)} attempts={bySkill.get(skill.id) ?? []} />)}</div>
           </details>;
         })}</div>
         <Link href="/student/matches" className="mt-4 inline-block text-sm font-semibold text-emerald-900">Explore skills requested in My Matches →</Link>
@@ -101,7 +101,7 @@ async function Passport({ searchParams }: { searchParams: Query }) {
 }
 
 function SkillCard({ id, name, category, declared, available, attempts }: {
-  id: string; name: string; category: string; declared: boolean; available: boolean; attempts: Attempts;
+  id: string; name: string; category?: string; declared: boolean; available: boolean; attempts: Attempts;
 }) {
   const latest = attempts[0];
   const graded = attempts.find(({ evaluation_status }) => evaluation_status === "complete");
@@ -112,15 +112,17 @@ function SkillCard({ id, name, category, declared, available, attempts }: {
   else if (latest?.evaluation_status === "complete") status = evidence?.evidence_level === "human_reviewed" ? "Human-reviewed"
     : score !== null && score < DEMONSTRATED_SCORE ? "Assessment needs improvement" : "AI-assessed";
   else if (latest) status = "Evaluation pending";
-  return <article className="flex flex-col items-start rounded-xl border border-slate-200 bg-white p-4">
-    <h3 className="font-semibold text-slate-950">{name}</h3>
-    <p className="text-xs text-slate-600">{category}</p>
-    <span className="mt-2 rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-950">{status}</span>
-    <p className="mt-2 text-sm text-slate-600">{score !== null && graded?.graded_at ? `${score}/100 · ${date.format(new Date(graded.graded_at))}`
-      : latest ? date.format(new Date(latest.started_at)) : available ? "Assessment ready" : "Prepared on request"}</p>
-    {latest ? <Link className={`${secondaryButton} mt-3`} href={`/student/skills/assessment/${latest.id}`}>
+  return <article className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <div className="min-w-0 grow basis-44">
+      <h3 className="text-sm font-semibold text-ink">{name}</h3>
+      {category && <p className="mt-1 text-xs text-muted">{category}</p>}
+      <p className="mt-1 text-xs leading-relaxed text-muted">{status}
+        {score !== null && graded?.graded_at ? <> · <strong className="font-semibold text-brand">{score}/100</strong> · {date.format(new Date(graded.graded_at))}</>
+          : latest && ` · ${date.format(new Date(latest.started_at))}`}</p>
+    </div>
+    {latest ? <Link className={secondaryButton} href={`/student/skills/assessment/${latest.id}`}>
       {latest.evaluation_status === "draft" ? "Resume assessment" : latest.evaluation_status === "complete" ? "View result" : "View evaluation"}
-    </Link> : <form action={startAssessmentAction} className="mt-3">
+    </Link> : <form action={startAssessmentAction}>
       <input type="hidden" name="skillId" value={id} />
       <SubmitButton className={secondaryButton} waiting={available ? "Starting…" : "Preparing…"}>Start assessment</SubmitButton>
     </form>}

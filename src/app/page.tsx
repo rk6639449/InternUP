@@ -1,34 +1,82 @@
+import Image from "next/image";
 import Link from "next/link";
-import { getSupabaseConfig } from "@/lib/supabase/config";
+import { Brand, Icon, type IconName } from "@/components/ui";
 
-const features = [
-  { n: "01", title: "Skill Passport", text: "Show what you can do through skills and practical evidence.", icon: "✳" },
-  { n: "02", title: "Voice + AI posting", text: "Employers describe the work in Hindi, English, or Hinglish.", icon: "🎙" },
-  { n: "03", title: "Reciprocal Matching", text: "Explore opportunities that fit your skills and stated preferences.", icon: "⇄" },
-  { n: "04", title: "Pakka Terms", text: "See clear hours, stipend, duration, and expectations upfront.", icon: "✓" },
+const steps: { title: string; description: string; icon: IconName }[] = [
+  { title: "Find your fit", description: "See internships ranked by how well your skills, interests, and preferences fit the role.", icon: "match" },
+  { title: "Show your skills", description: "Build a Skill Passport with practical assessments that show employers what you can do.", icon: "passport" },
+  { title: "Agree to clear terms", description: "Review the schedule, stipend, and responsibilities before accepting an internship.", icon: "check" },
 ];
 
 export default function Home() {
-  const ready = Boolean(getSupabaseConfig());
-  return <main className="overflow-hidden bg-[#fafbf9] text-slate-900">
-    <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
-      <Link href="/" className="flex items-center gap-3 text-xl font-bold tracking-tight"><span className="grid size-10 place-items-center rounded-xl bg-emerald-900 text-white">K</span>kasauti<span className="-ml-3 text-emerald-700">.</span></Link>
-      <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex"><a href="#features" className="hover:text-emerald-800">Features</a><a href="#students" className="hover:text-emerald-800">For students</a><a href="#employers" className="hover:text-emerald-800">For employers</a><a href="#ecosystem" className="hover:text-emerald-800">For colleges</a></nav>
-      <div className="flex items-center gap-3"><Link href="/login" className="hidden px-3 py-2 text-sm font-semibold text-slate-700 sm:inline">Log in</Link><Link href="/register" className="rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800">Get started <span aria-hidden="true">↗</span></Link></div>
+  return <div className="min-h-svh">
+    <header className="site-line">
+      <div className="site-width site-masthead">
+        <div><Brand /></div>
+        <nav aria-label="Main navigation" className="site-navigation row-start-2 md:row-start-1">
+          <a href="#how-it-works">How it works</a>
+          <a href="#students">For students</a>
+          <a href="#employers">For employers</a>
+        </nav>
+        <div className="col-start-2 row-start-1 flex items-center justify-end gap-2 sm:gap-5 md:col-start-3">
+          <Link href="/login" className="text-link shrink-0">Sign in</Link>
+          <Link href="/register" className="button button-primary px-3! sm:px-4!">Get started</Link>
+        </div>
+      </div>
     </header>
 
-    <section className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-12 sm:px-8 md:grid-cols-[1.1fr_.9fr] md:pb-28 md:pt-20">
-      <div className="relative z-10"><div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900"><span className="size-2 rounded-full bg-emerald-600"/> Built for Uttar Pradesh</div><h1 className="mt-6 max-w-3xl text-5xl font-semibold leading-[1.04] tracking-[-.045em] text-slate-950 sm:text-6xl lg:text-7xl">Kaam dikhao,<br/><span className="text-emerald-800">sahi mauka pao.</span></h1><p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">A smarter internship exchange where students show their skills and employers find the right fit—with clear expectations from day one.</p><div className="mt-8 flex flex-wrap gap-3"><Link href="/register" className="rounded-xl bg-emerald-900 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-950/10 hover:bg-emerald-800">I’m a student <span aria-hidden="true">→</span></Link><Link href="/register" className="rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 hover:border-emerald-700">I’m an employer <span aria-hidden="true">→</span></Link></div><p className="mt-5 text-xs text-slate-500">No résumé theater. Just skills, fit, and fair terms.</p></div>
-      <div className="relative mx-auto w-full max-w-lg"><div className="absolute -inset-8 rounded-[3rem] bg-emerald-100/70 blur-3xl"/><div className="relative rounded-[2rem] border border-emerald-950/10 bg-white p-5 shadow-[0_30px_90px_-35px_rgba(15,60,45,.28)] sm:p-7"><div className="flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-emerald-800">A better fit, both ways</p><p className="mt-1 text-lg font-semibold">Opportunity snapshot</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Illustrative</span></div><div className="mt-6 rounded-2xl bg-[#f5f8f6] p-4"><div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-xl bg-white text-xl text-emerald-800 shadow-sm">✳</div><div><p className="font-semibold">Student skill profile</p><p className="text-xs text-slate-500">Spreadsheet · Research · Communication</p></div></div><div className="my-5 flex items-center gap-3 text-xs font-semibold text-emerald-800"><div className="h-px flex-1 bg-emerald-200"/><span>Shared fit</span><div className="h-px flex-1 bg-emerald-200"/></div><div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-xl bg-white text-xl text-amber-700 shadow-sm">▤</div><div><p className="font-semibold">Supervised research internship</p><p className="text-xs text-slate-500">Clear hours · Mentor support · Written terms</p></div></div></div><div className="mt-4 grid grid-cols-3 gap-2 text-center"><div className="rounded-xl border border-slate-100 p-3"><p className="text-xs text-slate-500">Schedule</p><p className="mt-1 text-sm font-semibold">Fixed</p></div><div className="rounded-xl border border-slate-100 p-3"><p className="text-xs text-slate-500">Terms</p><p className="mt-1 text-sm font-semibold">Upfront</p></div><div className="rounded-xl border border-slate-100 p-3"><p className="text-xs text-slate-500">Approach</p><p className="mt-1 text-sm font-semibold">Skills first</p></div></div><p className="mt-4 text-center text-[11px] text-slate-400">Concept illustration · no live match score shown</p></div></div>
-    </section>
+    <main>
+      <section className="site-width landing-hero">
+        <div className="min-w-0">
+          <h1>Find the right internship. <span>Show what you can do.</span></h1>
+          <p className="mt-5 max-w-[37rem] text-base leading-relaxed text-muted sm:mt-6 sm:text-lg">Kasauti connects students and employers across Uttar Pradesh through skills, availability, and clear internship terms.</p>
+          <div className="mt-6 flex flex-wrap gap-2.5 sm:mt-7">
+            <Link href="/register?role=student" className="button button-primary">Find an internship <Icon name="arrow" size={18} /></Link>
+            <Link href="/register?role=employer" className="button button-secondary">Hire interns</Link>
+          </div>
+        </div>
+        <div className="landing-photo">
+          <Image src="/images/kasauti-collaboration.webp" alt="Two students reviewing a project together" fill preload
+            className="object-cover object-center" sizes="(min-width: 1024px) 46vw, 96vw" />
+        </div>
+      </section>
 
-    <section id="features" className="border-y border-slate-200 bg-white"><div className="mx-auto max-w-7xl px-5 py-20 sm:px-8"><div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-800">The Kasauti approach</p><h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Better internships start with better signals.</h2><p className="mt-4 leading-7 text-slate-600">A thoughtful exchange that makes skills visible, constraints understandable, and commitments clear.</p></div><div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{features.map((f)=><article key={f.n} className="rounded-2xl border border-slate-200 bg-[#fcfdfb] p-5 transition hover:-translate-y-0.5 hover:border-emerald-300"><div className="flex items-center justify-between"><span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-lg font-semibold text-emerald-800">{f.icon}</span><span className="text-xs font-semibold text-slate-400">{f.n}</span></div><h3 className="mt-5 font-semibold">{f.title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{f.text}</p></article>)}</div></div></section>
+      <section id="how-it-works" className="site-line border-t border-line bg-surface py-10 sm:py-14">
+        <div className="site-width">
+          <h2 className="landing-section-title">How it works</h2>
+          <div className="mt-4 grid md:mt-8 md:grid-cols-3">
+            {steps.map(({ title, description, icon }) => <article className="landing-step" key={title}>
+              <Icon name={icon} size={23} className="mb-3 text-brand" />
+              <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+              <p className="mt-1.5 max-w-[30rem] text-sm leading-relaxed text-muted">{description}</p>
+            </article>)}
+          </div>
+        </div>
+      </section>
 
-    <section className="mx-auto grid max-w-7xl gap-6 px-5 py-20 sm:px-8 md:grid-cols-2"><article id="students" className="rounded-[1.75rem] bg-emerald-950 p-7 text-white sm:p-9"><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-300">For students</p><h2 className="mt-3 text-3xl font-semibold tracking-tight">Build proof. Find your fit.</h2><ol className="mt-7 space-y-5">{[["01","Create your Skill Passport","Share your interests, availability and skills."],["02","Explore with context","See clear internship details and expectations."],["03","Choose with confidence","Move forward when the opportunity feels right."]].map(([n,t,d])=><li key={n} className="flex gap-4"><span className="text-xs font-bold text-emerald-300">{n}</span><div><p className="font-semibold">{t}</p><p className="mt-1 text-sm text-emerald-100/70">{d}</p></div></li>)}</ol><Link href="/register" className="mt-8 inline-flex rounded-xl bg-white px-5 py-3 text-sm font-semibold text-emerald-950 hover:bg-emerald-50">Start your profile →</Link></article><article id="employers" className="rounded-[1.75rem] border border-slate-200 bg-white p-7 sm:p-9"><p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">For employers</p><h2 className="mt-3 text-3xl font-semibold tracking-tight">Make good work visible.</h2><ol className="mt-7 space-y-5">{[["01","Set clear expectations","Describe work, schedule, learning and stipend."],["02","Review relevant skills","Understand fit with a transparent profile."],["03","Agree on Pakka Terms","Keep hours, dates and commitments explicit."]].map(([n,t,d])=><li key={n} className="flex gap-4"><span className="text-xs font-bold text-amber-700">{n}</span><div><p className="font-semibold">{t}</p><p className="mt-1 text-sm text-slate-600">{d}</p></div></li>)}</ol><Link href="/register" className="mt-8 inline-flex rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold hover:border-emerald-700">Create an employer account →</Link></article></section>
+      <section className="landing-paths py-6 sm:py-12">
+        <div className="site-width grid gap-0 md:grid-cols-2 md:gap-10">
+          <article id="students" className="landing-path">
+            <h2 className="landing-section-title">For students</h2>
+            <p className="mt-3 max-w-[27rem] text-sm leading-relaxed text-[#d1e2d9] sm:text-base">Explore openings that fit your interests, take optional skill assessments, and respond to invitations in one place.</p>
+            <Link href="/register?role=student" className="button button-secondary mt-5">Create a student account <Icon name="arrow" size={16} /></Link>
+          </article>
+          <article id="employers" className="landing-path">
+            <h2 className="landing-section-title">For employers</h2>
+            <p className="mt-3 max-w-[29rem] text-sm leading-relaxed text-[#d1e2d9] sm:text-base">Draft an internship by voice or text in Hindi, English, or Hinglish. Review candidates’ relevant skills and send invitations from your shortlist.</p>
+            <Link href="/register?role=employer" className="button button-secondary mt-5">Create an employer account <Icon name="arrow" size={16} /></Link>
+          </article>
+        </div>
+      </section>
+    </main>
 
-    <section id="ecosystem" className="bg-[#edf3ef]"><div className="mx-auto grid max-w-7xl gap-8 px-5 py-16 sm:px-8 md:grid-cols-[.8fr_1.2fr] md:items-center"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-800">A stronger local ecosystem</p><h2 className="mt-3 text-3xl font-semibold tracking-tight">More opportunity, closer to home.</h2></div><p className="max-w-2xl leading-7 text-slate-600">Kasauti is designed to help colleges connect academic calendars to practical work and help Uttar Pradesh employers reach emerging local talent. Institution partnerships and impact metrics will be shared only when confirmed.</p></div></section>
-
-    <section className="mx-auto max-w-7xl px-5 py-20 text-center sm:px-8"><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-800">Your next step starts here</p><h2 className="mx-auto mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">Let your work speak for itself.</h2><p className="mx-auto mt-4 max-w-xl text-slate-600">Build a profile, find your fit, and move toward work with clear terms.</p><div className="mt-7 flex justify-center gap-3"><Link href="/register" className="rounded-xl bg-emerald-900 px-6 py-3 font-semibold text-white hover:bg-emerald-800">Get started</Link><Link href="/login" className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-semibold">Log in</Link></div><p className="mt-5 text-xs text-slate-400">{ready ? "Connected to the Kasauti platform" : "Platform setup is in progress"}</p></section>
-    <footer className="border-t border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-7 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-8"><Link href="/" className="font-bold text-slate-900">kasauti<span className="text-emerald-700">.</span></Link><p>Kaam dikhao, sahi mauka pao.</p><div className="flex gap-5"><Link href="/login" className="hover:text-emerald-800">Login</Link><Link href="/register" className="hover:text-emerald-800">Get started</Link></div></div></footer>
-  </main>;
+    <footer className="bg-surface">
+      <div className="site-width flex flex-wrap items-center justify-between gap-4 py-5 sm:py-7">
+        <Brand />
+        <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-5">
+          <a href="#how-it-works" className="text-link">How it works</a><Link href="/login" className="text-link">Sign in</Link>
+        </nav>
+      </div>
+    </footer>
+  </div>;
 }

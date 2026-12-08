@@ -1,9 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 import { requireSupabaseConfig } from "./config";
 
 export async function createClient() {
+  await connection();
   const { url, publishableKey } = requireSupabaseConfig();
   const cookieStore = await cookies();
 

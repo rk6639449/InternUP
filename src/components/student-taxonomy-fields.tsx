@@ -10,8 +10,8 @@ export function StudentTaxonomyFields({ initial }: {
   const [categoryIds, setCategories] = useState(initial?.categoryIds ?? []);
   const [skillIds, setSkills] = useState(initial?.skillIds ?? []);
 
-  return <div className="rounded-xl border border-slate-200 bg-white p-4">
-    <p className="mb-4 text-sm text-slate-600">Career interests and skills are optional. Skills you add here are self-declared.</p>
+  return <div>
+    <p className="mb-3 text-sm text-muted">Skills you add here are self-declared.</p>
     {initial && <>
       <input type="hidden" name="saveStudentTaxonomy" value="yes" />
       {categoryIds.map((id) => <input type="hidden" key={id} name="careerCategoryId" value={id} />)}

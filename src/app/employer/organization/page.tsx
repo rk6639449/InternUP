@@ -6,16 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
 
-const nav = [
-  { label: "Overview", href: "/employer/dashboard", icon: "⌂" },
-  { label: "Post Internship", href: "/employer/post-internship", icon: "＋" },
-  { label: "My Internships", href: "/employer/internships", icon: "▤" },
-  { label: "Candidate Recommendations", href: "/employer/shortlists", icon: "◎" },
-  { label: "Offers", href: "/employer/offers", icon: "✉" },
-  { label: "Organization Profile", href: "/employer/organization", icon: "◉" },
-  { label: "Settings", href: "/employer/settings", icon: "⚙" },
-];
-
 function masked(value: string | null) {
   if (!value) return "Not provided";
   return value.length <= 6 ? "••••" : `${value.slice(0, 3)}${"•".repeat(Math.min(8, value.length - 6))}${value.slice(-3)}`;
@@ -37,8 +27,8 @@ export default async function OrganizationPage({ searchParams }: { searchParams:
   if (!organization) redirect("/restricted");
   const verificationPending = verification?.review_status === "pending" || verification?.review_status === "under_review";
 
-  return <DashboardShell name={profile.full_name} role="Employer" items={nav} activeHref="/employer/organization">
-    <PageHeading eyebrow="Employer workspace" title="Organization profile" description="Keep your organization details current and send verification information for Kasauti review." />
+  return <DashboardShell name={profile.full_name} role="Employer" activeHref="/employer/organization">
+    <PageHeading title="Organization profile" description="Keep your organization details current and send verification information for Kasauti review." />
     {query.saved && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">Organization profile saved.</p>}
     {query.submitted && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">Verification details submitted. Your organization remains pending until a reviewer decides.</p>}
     {query.pending && <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">A verification request is already waiting for review.</p>}
@@ -48,12 +38,12 @@ export default async function OrganizationPage({ searchParams }: { searchParams:
     <div className="grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
       <form action={employerProfileUpdateAction} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-6">
         <h2 className="text-lg font-semibold">Organization details</h2>
-        <label className="text-sm font-medium">Organization name<input name="organizationName" defaultValue={organization.organization_name} required minLength={2} maxLength={200} className="mt-1 block w-full rounded-lg border border-slate-300 p-3 font-normal" /></label>
-        <label className="text-sm font-medium">Organization type<select name="organizationType" defaultValue={organization.organization_type} disabled className="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-normal">{["company", "startup", "msme", "nonprofit", "public_sector"].map((type) => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}</select><span className="mt-1 block text-xs text-slate-500">Organization type changes require a review request.</span></label>
-        <label className="text-sm font-medium">Industry<input name="industry" defaultValue={organization.industry} required minLength={2} maxLength={100} className="mt-1 block w-full rounded-lg border border-slate-300 p-3 font-normal" /></label>
-        <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">District<input name="district" defaultValue={organization.district ?? ""} required minLength={2} maxLength={100} className="mt-1 block w-full rounded-lg border border-slate-300 p-3 font-normal" /></label><label className="text-sm font-medium">City<input name="city" defaultValue={organization.city ?? ""} maxLength={100} className="mt-1 block w-full rounded-lg border border-slate-300 p-3 font-normal" /></label></div>
-        <label className="text-sm font-medium">Website<input name="websiteUrl" type="url" defaultValue={organization.website_url ?? ""} className="mt-1 block w-full rounded-lg border border-slate-300 p-3 font-normal" /></label>
-        <label className="text-sm font-medium">Description<textarea name="description" defaultValue={organization.description ?? ""} rows={4} maxLength={5000} className="mt-1 block w-full rounded-lg border border-slate-300 p-3 font-normal" /></label>
+        <label className="text-sm font-medium">Organization name<input name="organizationName" defaultValue={organization.organization_name} required minLength={2} maxLength={200} className="field-control mt-1" /></label>
+        <label className="text-sm font-medium">Organization type<select name="organizationType" defaultValue={organization.organization_type} disabled className="field-control mt-1">{["company", "startup", "msme", "nonprofit", "public_sector"].map((type) => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}</select><span className="mt-1 block text-xs text-slate-500">Organization type changes require a review request.</span></label>
+        <label className="text-sm font-medium">Industry<input name="industry" defaultValue={organization.industry} required minLength={2} maxLength={100} className="field-control mt-1" /></label>
+        <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">District<input name="district" defaultValue={organization.district ?? ""} required minLength={2} maxLength={100} className="field-control mt-1" /></label><label className="text-sm font-medium">City<input name="city" defaultValue={organization.city ?? ""} maxLength={100} className="field-control mt-1" /></label></div>
+        <label className="text-sm font-medium">Website<input name="websiteUrl" type="url" defaultValue={organization.website_url ?? ""} className="field-control mt-1" /></label>
+        <label className="text-sm font-medium">Description<textarea name="description" defaultValue={organization.description ?? ""} rows={4} maxLength={5000} className="field-control mt-1" /></label>
         <button className="justify-self-start rounded-xl bg-emerald-900 px-5 py-3 font-semibold text-white">Save organization</button>
       </form>
 
@@ -65,9 +55,9 @@ export default async function OrganizationPage({ searchParams }: { searchParams:
         </div>
         {!verificationPending && organization.verification_status !== "verified" && <form action={employerSubmitVerificationAction} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-6">
           <div><h3 className="font-semibold">Submit verification details</h3><p className="mt-1 text-sm text-slate-500">Provide at least one valid identifier or evidence link. Values are visible only to your organization and Kasauti admins.</p></div>
-          <label className="text-sm font-medium">GSTIN<input name="gstin" defaultValue={verification?.gstin ?? ""} minLength={15} maxLength={15} autoCapitalize="characters" className="mt-1 block w-full rounded-lg border border-slate-300 p-3 font-normal" /></label>
-          <label className="text-sm font-medium">Udyam registration<input name="udyamRegistration" defaultValue={verification?.udyam_registration ?? ""} maxLength={32} className="mt-1 block w-full rounded-lg border border-slate-300 p-3 font-normal" /></label>
-          <label className="text-sm font-medium">Evidence URLs (optional)<textarea name="evidenceReferences" defaultValue={verification?.evidence_references?.join("\n") ?? ""} rows={3} placeholder="https://… (one link per line)" className="mt-1 block w-full rounded-lg border border-slate-300 p-3 font-normal" /></label>
+          <label className="text-sm font-medium">GSTIN<input name="gstin" defaultValue={verification?.gstin ?? ""} minLength={15} maxLength={15} autoCapitalize="characters" className="field-control mt-1" /></label>
+          <label className="text-sm font-medium">Udyam registration<input name="udyamRegistration" defaultValue={verification?.udyam_registration ?? ""} maxLength={32} className="field-control mt-1" /></label>
+          <label className="text-sm font-medium">Evidence URLs (optional)<textarea name="evidenceReferences" defaultValue={verification?.evidence_references?.join("\n") ?? ""} rows={3} placeholder="https://… (one link per line)" className="field-control mt-1" /></label>
           <button className="justify-self-start rounded-xl border border-emerald-800 px-5 py-3 font-semibold text-emerald-900">Send for verification</button>
         </form>}
         {verificationPending && <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">Your request is awaiting admin review. You can keep saving drafts in the meantime.</p>}

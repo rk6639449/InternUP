@@ -106,11 +106,16 @@ export async function studentOnboardingAction(form: FormData) {
     if (university && university !== selectedCollege.university_id) redirect("/student/onboarding?error=college");
     university = selectedCollege.university_id;
   }
-  const { data: existing } = await s.from("student_profiles").select("academic_year").eq("profile_id", user.id).maybeSingle();
-  const studentValues = { university_id: university, college_id: college, academic_program_id: program, academic_year: year ?? null, semester: semester ?? null, home_district: district || null, ...(settings?.success ? { visibility_enabled: settings.data.visible } : {}) };
-  const studentSave = existing
-    ? await s.from("student_profiles").update(studentValues).eq("profile_id", user.id)
-    : await s.from("student_profiles").insert({ profile_id: user.id, ...studentValues });
+  const { data: existing, error: lookupError } = await s.from("student_profiles").select("profile_id").eq("profile_id", user.id).maybeSingle();
+  if (lookupError) redirect(`/student/onboarding?error=student&code=${encodeURIComponent(lookupError.code)}`);
+  const studentValues = { university_id: university, college_id: college, academic_program_id: program, academic_year: year ?? null, semester: semester ?? null, home_district: district || null };
+  // Visibility has an UPDATE grant. Create the row with its default before applying the preference.
+  const creation = existing ? null : await s.from("student_profiles").insert({ profile_id: user.id, ...studentValues });
+  if (creation?.error && creation.error.code !== "23505") redirect(`/student/onboarding?error=student&code=${encodeURIComponent(creation.error.code)}`);
+  const studentSave = await s.from("student_profiles").update({
+    ...studentValues,
+    ...(settings?.success ? { visibility_enabled: settings.data.visible } : {}),
+  }).eq("profile_id", user.id);
   if (studentSave.error) redirect(`/student/onboarding?error=student&code=${encodeURIComponent(studentSave.error.code)}`);
   if (settings?.success) {
     const error = await saveMatchingSettings(s, user.id, settings.data);

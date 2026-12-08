@@ -1,4 +1,20 @@
+import Link from "next/link";
+import { updatePasswordAction } from "@/app/actions";
+import { ActionButton } from "@/components/action-button";
+import { AuthLayout } from "@/components/auth-layout";
+import { PasswordField } from "@/components/password-field";
+import { Notice } from "@/components/ui";
+
 export const instant = false;
-import { updatePasswordAction } from "@/app/actions"; export default async function Page({searchParams}:{searchParams:Promise<{error?:string}>}){const q=await searchParams;return <main className="mx-auto max-w-lg px-6 py-16"><h1 className="text-3xl font-semibold">Choose a new password</h1>{q.error&&<p role="alert">The recovery session expired or password was invalid.</p>}<form action={updatePasswordAction} className="mt-6 space-y-4"><label className="block">New password<input name="password" type="password" minLength={12} required className="mt-1 w-full rounded border p-3"/></label><button className="rounded bg-emerald-800 p-3 text-white">Update password</button></form></main>}
 
-
+export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  return <AuthLayout title="Choose a new password">
+    {error && <Notice tone="error" className="mb-4">Your recovery session expired or the password was invalid. Try again or request a new link.</Notice>}
+    <form action={updatePasswordAction} className="space-y-4">
+      <PasswordField label="New password" newPassword />
+      <ActionButton className="w-full" pendingLabel="Updating password…">Update password</ActionButton>
+    </form>
+    {error && <Link className="text-link mt-5 inline-flex min-h-10 items-center" href="/forgot-password">Request a new link</Link>}
+  </AuthLayout>;
+}
