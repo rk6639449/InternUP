@@ -10,14 +10,16 @@ export function InstitutionSelects({
   universities,
   colleges,
   programs,
+  initial,
 }: {
   universities: University[];
   colleges: College[];
   programs: Program[];
+  initial?: { university_id: string | null; college_id: string | null; academic_program_id: string | null } | null;
 }) {
-  const [universityId, setUniversityId] = useState("");
-  const [collegeId, setCollegeId] = useState("");
-  const [programId, setProgramId] = useState("");
+  const [universityId, setUniversityId] = useState(initial?.university_id ?? "");
+  const [collegeId, setCollegeId] = useState(initial?.college_id ?? "");
+  const [programId, setProgramId] = useState(initial?.academic_program_id ?? "");
   const filteredColleges = colleges.filter((college) => college.university_id === universityId);
   const filteredPrograms = programs.filter((program) => program.college_id === collegeId);
 

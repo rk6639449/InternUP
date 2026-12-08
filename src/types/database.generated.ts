@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -863,6 +863,43 @@ export type Database = {
           },
         ]
       }
+      internship_drafts: {
+        Row: {
+          content: NonNullable<Json>
+          employer_profile_id: string
+          internship_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: NonNullable<Json>
+          employer_profile_id: string
+          internship_id: string
+          updated_at?: string
+        }
+        Update: {
+          content?: NonNullable<Json>
+          employer_profile_id?: string
+          internship_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "internship_drafts_employer_profile_id_fkey"
+            columns: ["employer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "employer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internship_drafts_internship_id_fkey"
+            columns: ["internship_id"]
+            isOneToOne: true
+            referencedRelation: "internships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       internship_flags: {
         Row: {
           created_at: string
@@ -1088,6 +1125,37 @@ export type Database = {
           },
         ]
       }
+      internship_term_categories: {
+        Row: {
+          internship_terms_version_id: string
+          skill_category_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          internship_terms_version_id: string
+          skill_category_id: string
+        }
+        Update: {
+          internship_terms_version_id?: string
+          skill_category_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "internship_term_categories_internship_terms_version_id_fkey"
+            columns: ["internship_terms_version_id"]
+            isOneToOne: false
+            referencedRelation: "internship_terms_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internship_term_categories_skill_category_id_fkey"
+            columns: ["skill_category_id"]
+            isOneToOne: false
+            referencedRelation: "skill_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       internship_terms_versions: {
         Row: {
           additional_terms: NonNullable<Json>
@@ -1095,11 +1163,15 @@ export type Database = {
           created_at: string
           description: string
           district: string | null
+          duration_weeks: number | null
           earliest_start_date: string
           eligible_academic_years: number[]
+          end_date_exclusive: string | null
           guaranteed_stipend_paise: number
+          hours_per_week: number | null
           id: string
           internship_id: string
+          joining_date: string | null
           latest_start_date: string
           learning_objectives: string[]
           max_duration_weeks: number
@@ -1122,6 +1194,7 @@ export type Database = {
             | null
           student_charges_paise: number
           title: string
+          total_internship_hours: number | null
           version_number: number
           work_mode: Database["public"]["Enums"]["work_mode"]
         }
@@ -1132,11 +1205,15 @@ export type Database = {
           created_at?: string
           description: string
           district?: string | null
+          duration_weeks?: number | null
           earliest_start_date: string
           eligible_academic_years?: number[]
+          end_date_exclusive?: never
           guaranteed_stipend_paise: number
+          hours_per_week?: number | null
           id?: string
           internship_id: string
+          joining_date?: string | null
           latest_start_date: string
           learning_objectives: string[]
           max_duration_weeks: number
@@ -1159,6 +1236,7 @@ export type Database = {
             | null
           student_charges_paise?: number
           title: string
+          total_internship_hours?: never
           version_number: number
           work_mode: Database["public"]["Enums"]["work_mode"]
         }
@@ -1168,11 +1246,15 @@ export type Database = {
           created_at?: string
           description?: string
           district?: string | null
+          duration_weeks?: number | null
           earliest_start_date?: string
           eligible_academic_years?: number[]
+          end_date_exclusive?: never
           guaranteed_stipend_paise?: number
+          hours_per_week?: number | null
           id?: string
           internship_id?: string
+          joining_date?: string | null
           latest_start_date?: string
           learning_objectives?: string[]
           max_duration_weeks?: number
@@ -1195,6 +1277,7 @@ export type Database = {
             | null
           student_charges_paise?: number
           title?: string
+          total_internship_hours?: never
           version_number?: number
           work_mode?: Database["public"]["Enums"]["work_mode"]
         }
@@ -1210,6 +1293,7 @@ export type Database = {
       }
       internships: {
         Row: {
+          admin_approved_terms_version_id: string | null
           available_positions: number
           created_at: string
           current_terms_version_id: string | null
@@ -1221,6 +1305,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          admin_approved_terms_version_id?: string | null
           available_positions?: number
           created_at?: string
           current_terms_version_id?: string | null
@@ -1231,6 +1316,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          admin_approved_terms_version_id?: string | null
           available_positions?: number
           created_at?: string
           current_terms_version_id?: string | null
@@ -1241,6 +1327,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "internships_admin_approved_terms_fk"
+            columns: ["id", "admin_approved_terms_version_id"]
+            isOneToOne: false
+            referencedRelation: "internship_terms_versions"
+            referencedColumns: ["internship_id", "id"]
+          },
           {
             foreignKeyName: "internships_current_terms_fk"
             columns: ["id", "current_terms_version_id"]
@@ -1536,7 +1629,8 @@ export type Database = {
           alias_text: string
           created_at: string
           id: string
-          language_code: string
+          language_code: string | null
+          normalized_alias: string | null
           skill_id: string
         }
         ComputedFields: never
@@ -1544,14 +1638,16 @@ export type Database = {
           alias_text: string
           created_at?: string
           id?: string
-          language_code: string
+          language_code?: string | null
+          normalized_alias?: never
           skill_id: string
         }
         Update: {
           alias_text?: string
           created_at?: string
           id?: string
-          language_code?: string
+          language_code?: string | null
+          normalized_alias?: never
           skill_id?: string
         }
         Relationships: [
@@ -1568,7 +1664,9 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          display_order: number
           id: string
+          is_active: boolean
           name: string
           slug: string
         }
@@ -1576,14 +1674,18 @@ export type Database = {
         Insert: {
           created_at?: string
           description?: string | null
+          display_order?: number
           id?: string
+          is_active?: boolean
           name: string
           slug: string
         }
         Update: {
           created_at?: string
           description?: string | null
+          display_order?: number
           id?: string
+          is_active?: boolean
           name?: string
           slug?: string
         }
@@ -1843,6 +1945,7 @@ export type Database = {
           id: string
           interest_key: string
           priority: number
+          skill_category_id: string | null
           student_profile_id: string
         }
         ComputedFields: never
@@ -1851,6 +1954,7 @@ export type Database = {
           id?: string
           interest_key: string
           priority?: number
+          skill_category_id?: string | null
           student_profile_id: string
         }
         Update: {
@@ -1858,9 +1962,17 @@ export type Database = {
           id?: string
           interest_key?: string
           priority?: number
+          skill_category_id?: string | null
           student_profile_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "student_interests_skill_category_id_fkey"
+            columns: ["skill_category_id"]
+            isOneToOne: false
+            referencedRelation: "skill_categories"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "student_interests_student_profile_id_fkey"
             columns: ["student_profile_id"]
@@ -2189,7 +2301,68 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      admin_resolve_internship_flag: {
+        Args: { p_flag_id: string; p_note: string; p_resolution: string }
+        Returns: undefined
+      }
+      admin_review_employer_verification: {
+        Args: {
+          p_decision: string
+          p_reason?: string
+          p_verification_id: string
+        }
+        Returns: undefined
+      }
+      admin_set_internship_status: {
+        Args: { p_internship_id: string; p_reason?: string; p_status: string }
+        Returns: undefined
+      }
+      complete_employer_onboarding: {
+        Args: {
+          district: string
+          industry: string
+          organization_name: string
+          organization_type: Database["public"]["Enums"]["employer_type"]
+        }
+        Returns: undefined
+      }
+      consume_internship_ai_quota: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      employer_change_internship_status: {
+        Args: { p_internship_id: string; p_status: string }
+        Returns: undefined
+      }
+      employer_submit_verification: {
+        Args: {
+          p_evidence_references: string[]
+          p_gstin: string
+          p_udyam_registration: string
+        }
+        Returns: string
+      }
+      publish_internship_draft: {
+        Args: { p_internship_id: string; p_terms: Json }
+        Returns: string
+      }
+      register_employer_user: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      save_internship_draft: {
+        Args: {
+          p_available_positions: number
+          p_content: Json
+          p_internship_id: string
+          p_shortlist_quota: number
+        }
+        Returns: string
+      }
+      save_student_taxonomy: {
+        Args: { p_category_ids: string[]; p_skill_ids: string[] }
+        Returns: undefined
+      }
     }
     Enums: {
       account_status: "active" | "suspended" | "deleted"

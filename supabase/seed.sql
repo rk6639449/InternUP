@@ -112,7 +112,7 @@ values
   ('python.basic', 'पायथन प्रोग्रामिंग', 'hi'),
   ('customer.communication', 'customer support', 'en'),
   ('customer.communication', 'ग्राहक संवाद', 'hi')
-on conflict (skill_id, alias_text, language_code) do nothing;
+on conflict do nothing;
 
 insert into public.employer_profiles
   (id, slug, organization_name, organization_type, industry, description, district, city, verification_status)

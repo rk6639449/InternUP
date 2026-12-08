@@ -39,7 +39,7 @@ flowchart TD
 
 ## Configuration
 
-Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_SITE_URL` in Vercel and local environment. Use the real Vercel production origin for `NEXT_PUBLIC_SITE_URL`; do not substitute a preview URL for production. In Supabase Auth URL Configuration set Site URL to that origin and add exact callback redirects for production plus the development origin you use. Keep email confirmation enabled unless an authorized project owner intentionally changes it. Configure confirmation and recovery email templates to link to the callback path. Recovery returns to `/reset-password` only through a verified recovery session.
+Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_SITE_URL` in Vercel and local environment. The app uses `NEXT_PUBLIC_SITE_URL` in every environment; `NODE_ENV` does not select or construct auth redirect URLs. Set it to `http://localhost:3000` locally and the production origin in Vercel Production. If Vercel Preview deployments need email callbacks, give Preview its own reachable preview origin and allowlist it in Supabase. Use the real Vercel production origin for `NEXT_PUBLIC_SITE_URL`; do not substitute a preview URL for production. In Supabase Auth URL Configuration set Site URL to that origin and add exact callback redirects for production plus the development origin you use. Keep email confirmation enabled unless an authorized project owner intentionally changes it. Configure confirmation and recovery email templates to link to the callback path. Recovery returns to `/reset-password` only through a verified recovery session.
 
 ## Security and limits
 

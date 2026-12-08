@@ -16,16 +16,9 @@ const validTerms = {
   responsibilities: ["Review public campaign analytics"],
   workMode: "remote",
   eligibleAcademicYears: [2, 3],
-  earliestStartDate: "2027-05-01",
-  latestStartDate: "2027-06-01",
-  minDurationWeeks: 4,
-  preferredDurationWeeks: 6,
-  maxDurationWeeks: 8,
-  minWeeklyHours: 10,
-  preferredWeeklyHours: 15,
-  maxWeeklyHours: 20,
-  minTotalHours: 40,
-  maxTotalHours: 160,
+  joiningDate: "2027-05-01",
+  durationWeeks: 6,
+  hoursPerWeek: 15,
   paidStatus: "paid",
   guaranteedStipendPaise: 300000,
   stipendBasis: "month",
@@ -98,17 +91,12 @@ describe("employer and internship input validation", () => {
     expect(internshipTermsInputSchema.safeParse(validTerms).success).toBe(true);
   });
 
-  it("rejects invalid duration, hours, stipend, and student fee fields", () => {
+  it("rejects invalid fixed schedule, stipend, and student fee fields", () => {
     expect(internshipTermsInputSchema.safeParse({
       ...validTerms,
-      minDurationWeeks: 9,
-      preferredDurationWeeks: 6,
+      durationWeeks: 105,
     }).success).toBe(false);
-    expect(internshipTermsInputSchema.safeParse({
-      ...validTerms,
-      minWeeklyHours: 25,
-      maxWeeklyHours: 20,
-    }).success).toBe(false);
+    expect(internshipTermsInputSchema.safeParse({ ...validTerms, hoursPerWeek: 169 }).success).toBe(false);
     expect(internshipTermsInputSchema.safeParse({
       ...validTerms,
       guaranteedStipendPaise: -1,

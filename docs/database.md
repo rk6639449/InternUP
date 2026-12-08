@@ -9,9 +9,10 @@ The migration sequence is dependency-ordered. Apply changes through Supabase mig
 3. `20261208092000_student_and_employer_profiles.sql` — private student data, employer accounts, and verification records.
 4. `20261208093000_internships_and_versioned_terms.sql` — internships and immutable terms versions.
 5. `20261208094000_skill_passport.sql` — skills, claims, task versions, submissions, evidence.
-6. `20261208095000_matching_and_flexmatch.sql` — server-owned match results and proposals.
+6. `20261208095000_matching_and_flexmatch.sql` — historical match results and proposals (legacy proposals are inaccessible to ordinary API roles).
 7. `20261208100000_interests_shortlists_and_offers.sql` — mutual interests, shortlists, consent, offers, commitments.
 8. `20261208101000_trust_reports_and_audit.sql` — reports, flags, and append-only audit data.
+9. `20261208112000_fixed_internship_schedules.sql` — fixed schedule fields; preserves ambiguous legacy terms and proposal history.
 
 ## Relationship map
 
@@ -47,6 +48,8 @@ This map is conceptual; inspect migrations for exact names, keys, and policies. 
 - Role, status, verification, assessment, matching, shortlist, and offer writes are server-owned.
 - Terms versions and audit events are append-only. Offers retain a foreign key to the accepted terms version.
 - Deletions favor `ON DELETE RESTRICT` so decisions and audit trails are not silently erased.
+
+The shared skill taxonomy stores a primary category per skill. Student interests reference categories separately from self-declared skills. Employer categories link to individual terms versions. The catalog was curated for Kasauti with [NSDC Sector Skill Councils](https://nsdcindia.org/sector-skill-councils), [National Occupational Standards](https://nsdcindia.org/nos), and [ESCO Skills & Competences](https://esco.ec.europa.eu/en/classification/skill-main) as references.
 
 ## Local seed
 

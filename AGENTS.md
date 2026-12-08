@@ -20,12 +20,12 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Product and current phase
 
-Kasauti is a proof-powered, adaptive internship exchange for Year-2+ students and employers in Uttar Pradesh. Its six product innovations are Skill Passport, reciprocal matching, FlexMatch, Pakka Terms, adaptive FairSpread, and a mutual-interest handshake. The current work is Phase 2: authentication and role-based onboarding. Keep the existing Next.js application and Supabase integration intact. Development is cloud-first: hosted Supabase is the database environment and Vercel is deployment. Docker and local database infrastructure are not required.
+Kasauti is a proof-powered internship exchange for students and employers in Uttar Pradesh. Phase 1 database architecture, Phase 2 authentication/onboarding, and Phase 3 landing/dashboard foundations exist. Phase 4 completes the employer supply pipeline: verification review, voice/text AI drafting, Pakka Terms validation, versioned publishing, and student opportunity visibility. Keep the existing Next.js application and Supabase integration intact. Development is cloud-first: hosted Supabase is the database environment and Vercel is deployment. Docker and local database infrastructure are not required.
 
 ## Architecture and module ownership
 
 - `src/app` owns route composition only. Keep domain rules out of page components.
-- `src/features/<domain>` owns business logic for identity, students, employers, internships, matching, Skill Passport, FlexMatch, terms, shortlists, offers, and institutions as those phases are built.
+- `src/features/<domain>` owns business logic for identity, students, employers, internships, fixed-term matching, Skill Passport, terms, shortlists, offers, and institutions as those phases are built.
 - `src/lib/supabase` owns request-scoped Supabase browser, server, and proxy clients. Service-role access must remain in server-only modules and must never be imported by a Client Component.
 - `src/lib/validations` owns Zod schemas at untrusted input boundaries.
 - `src/types/domain.ts` owns hand-written domain DTOs. Database generated types belong in `src/types/database.generated.ts` and must not be edited manually.
@@ -59,4 +59,8 @@ Kasauti is a proof-powered, adaptive internship exchange for Year-2+ students an
 
 ## Deferred work and definition of done
 
-Phase 1 schema exists but hosted application and verification remain pending. Phase 2 authentication and onboarding are in progress. Each completed phase should be deployable against real hosted data. Defer full administrator tools, AI adapters, embeddings, match scoring, FlexMatch search, FairSpread allocation, payments, messaging, government integrations, and live institutional connections. A change is done when its migrations, policies, validations, tests, and docs agree; lint, type-check, unit tests, and production build pass; and the diff contains no credential or unrelated UI change.
+Phases 1–3 provide the database foundation, authentication/onboarding, public landing page, and role-based dashboards. Phase 4 implements the internship supply pipeline. Defer reciprocal match scoring, Skill Passport assessments, FlexMatch search/allocation, FairSpread, payments, messaging, government integrations, and live institutional connections. AI may draft content only; deterministic checks and trusted server actions own verification, publication, eligibility, consent, and offer state. Each completed phase should be deployable against hosted data. A change is done when its migrations, policies, validations, tests, and docs agree; lint, type-check, unit tests, and production build pass; and the diff contains no credential or unrelated UI change.
+
+MVP scope update: FlexMatch and flexible internship requirements are removed. New internship terms use a fixed joining date, duration in weeks, and weekly hours. Do not reintroduce schedule flexibility fields or negotiation workflows. Existing FlexMatch tables and historical schedule columns are deprecated and retained for data/offer history; ordinary API roles cannot access FlexMatch proposals. The revised MVP scope supersedes older product-reference packs.
+
+Phase 4.2 uses the shared Supabase skill taxonomy as the source of truth for matching and Skill Passport. Compare canonical skill IDs and keep student career interests and internship categories separate from skill claims. Student selections are self-declared and never create assessment evidence. Resolve Gemini output against active catalog names and aliases. Seed catalog changes through reviewed forward migrations.

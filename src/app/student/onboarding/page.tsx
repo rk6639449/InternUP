@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { studentOnboardingAction } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";
 import { InstitutionSelects } from "./institution-selects";
+import { StudentTaxonomyFields } from "@/components/student-taxonomy-fields";
+import { loadStudentTaxonomy } from "@/lib/skills/server";
 
 export default function Page({
   searchParams,
@@ -60,12 +62,13 @@ async function StudentOnboardingForm({
   if (p.role !== "student") redirect("/employer/dashboard");
   const { data: old } = await s
     .from("student_profiles")
-    .select("academic_year,semester,home_district")
+    .select("academic_year,semester,home_district,university_id,college_id,academic_program_id")
     .eq("profile_id", user.id)
     .maybeSingle();
   const { data: universities } = await s.from("universities").select("id,name").eq("is_active", true).order("name");
   const { data: colleges } = await s.from("colleges").select("id,name,university_id").eq("is_active", true).order("name");
   const { data: programs } = await s.from("academic_programs").select("id,name,college_id").eq("is_active", true).order("name");
+  const taxonomy = await loadStudentTaxonomy(s, user.id);
 
   return (
     <>
@@ -75,7 +78,9 @@ async function StudentOnboardingForm({
             ? "Optional fields are accepted. Any number must be within its range; if both dates are entered, end must follow start."
             : q.error === "college" || q.error === "program"
               ? "Please choose a college under the selected university and a program under that college. The form now fills matching parent IDs automatically; refresh and try again."
-              : <>Your profile could not be saved at step <strong>{q.error}</strong>{q.code ? <> (database code <strong>{q.code}</strong>)</> : null}. This identifies the failed database write.</>}
+              : q.error === "taxonomy"
+                ? "Career interests and skills could not be saved. Reload the catalog and try again."
+                : <>Your profile could not be saved at step <strong>{q.error}</strong>{q.code ? <> (database code <strong>{q.code}</strong>)</> : null}. This identifies the failed database write.</>}
         </p>
       )}
       {(!universities?.length || !colleges?.length || !programs?.length) && (
@@ -92,7 +97,7 @@ async function StudentOnboardingForm({
             className="mt-1 block w-full rounded border p-3"
           />
         </label>
-        <InstitutionSelects universities={universities ?? []} colleges={colleges ?? []} programs={programs ?? []} />
+        <InstitutionSelects universities={universities ?? []} colleges={colleges ?? []} programs={programs ?? []} initial={old} />
         <label>
           Academic year
           <input
@@ -187,13 +192,7 @@ async function StudentOnboardingForm({
             <option value="required">Required</option>
           </select>
         </label>
-        <label>
-          Career interest
-          <input
-            name="careerInterest"
-            className="mt-1 block w-full rounded border p-3"
-          />
-        </label>
+        <StudentTaxonomyFields initial={taxonomy} />
         <button className="rounded bg-emerald-800 p-3 text-white">
           Save and continue
         </button>

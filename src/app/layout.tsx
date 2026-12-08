@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "InternUP",
-  description: "A Next.js app powered by Supabase and ready for Vercel.",
+  title: "Kasauti — internships built around real skills",
+  description: "A proof powered internship exchange connecting students and employers across Uttar Pradesh.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

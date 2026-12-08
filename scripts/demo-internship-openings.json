@@ -1,0 +1,625 @@
+[
+  {
+    "number": 1,
+    "title": "Retail Inventory & Operations Intern",
+    "employer": "Nagram Retail Mart (Demo)",
+    "organizationType": "msme",
+    "industry": "Local grocery and general store",
+    "city": "Nagram",
+    "district": "Lucknow",
+    "categoryNames": [
+      "Sales, Retail & Customer Service",
+      "Data Analytics & Business Intelligence"
+    ],
+    "workMode": "onsite",
+    "joiningOffset": 7,
+    "weeks": 4,
+    "hours": 20,
+    "stipendRupees": 3000,
+    "positions": 2,
+    "minimumYear": 2,
+    "programGuidance": "Any, with BCom and BBA especially relevant",
+    "requiredSkills": [
+      "Microsoft Excel",
+      "Inventory Management",
+      "Customer Service"
+    ],
+    "preferredSkills": [],
+    "description": "A local retail store needs an intern to digitize inventory records and organize daily sales information. The student will work directly with the shop owner and learn basic retail operations.",
+    "responsibilities": [
+      "Create and update stock spreadsheets.",
+      "Record daily sales.",
+      "Identify low-stock and slow-moving items.",
+      "Assist with customer service and product cataloguing."
+    ],
+    "objectives": [
+      "Practical spreadsheet usage.",
+      "Retail inventory management.",
+      "Basic business operations."
+    ],
+    "ppoCriteria": null,
+    "mentorRole": "Shop owner"
+  },
+  {
+    "number": 2,
+    "title": "Accounts & GST Intern",
+    "employer": "LedgerWorks (Demo)",
+    "organizationType": "msme",
+    "industry": "Accounting services MSME",
+    "city": "Kanpur",
+    "district": "Kanpur",
+    "categoryNames": [
+      "Accounting, Finance & Banking"
+    ],
+    "workMode": "onsite",
+    "joiningOffset": 14,
+    "weeks": 8,
+    "hours": 25,
+    "stipendRupees": 5000,
+    "positions": 2,
+    "minimumYear": 2,
+    "programGuidance": "BCom, BBA and other eligible finance-related programs",
+    "requiredSkills": [
+      "Tally",
+      "Microsoft Excel",
+      "Bookkeeping",
+      "GST Basics"
+    ],
+    "preferredSkills": [],
+    "description": "Assist a small accounting team with supervised bookkeeping, invoice organization and reconciliation activities for local businesses.",
+    "responsibilities": [
+      "Record sample and authorized business transactions.",
+      "Organize purchase and sales invoices.",
+      "Assist with ledger reconciliation.",
+      "Prepare basic accounting summaries."
+    ],
+    "objectives": [
+      "Practical bookkeeping.",
+      "Accounting software operations.",
+      "GST documentation fundamentals."
+    ],
+    "ppoCriteria": "Based on accuracy, reliability, mentor feedback and availability of a suitable entry-level position.",
+    "mentorRole": "Accounting supervisor"
+  },
+  {
+    "number": 3,
+    "title": "E-commerce & Social Media Intern",
+    "employer": "Awadh Threads (Demo)",
+    "organizationType": "msme",
+    "industry": "Chikankari boutique and handicraft business",
+    "city": "Lucknow",
+    "district": "Lucknow",
+    "categoryNames": [
+      "Digital Marketing & Social Media",
+      "Textile, Fashion & Handicrafts"
+    ],
+    "workMode": "hybrid",
+    "joiningOffset": 7,
+    "weeks": 6,
+    "hours": 20,
+    "stipendRupees": 6000,
+    "positions": 2,
+    "minimumYear": 2,
+    "programGuidance": "Any",
+    "requiredSkills": [
+      "Canva",
+      "Social Media Management",
+      "Product Cataloguing",
+      "Copywriting"
+    ],
+    "preferredSkills": [],
+    "description": "Help a traditional Chikankari business establish a stronger digital presence and showcase its products through e-commerce and social media.",
+    "responsibilities": [
+      "Create product catalogue entries.",
+      "Prepare promotional graphics.",
+      "Draft social media captions.",
+      "Maintain a weekly content calendar."
+    ],
+    "objectives": [
+      "Digital marketing for traditional businesses.",
+      "E-commerce product presentation.",
+      "Brand communication."
+    ],
+    "ppoCriteria": null,
+    "mentorRole": "Boutique owner"
+  },
+  {
+    "number": 4,
+    "title": "Video Editing & Content Production Intern",
+    "employer": "Creator Chaupal (Demo)",
+    "organizationType": "msme",
+    "industry": "Independent digital content creator",
+    "city": "Prayagraj",
+    "district": "Prayagraj",
+    "categoryNames": [
+      "Media, Content & Communication"
+    ],
+    "workMode": "remote",
+    "joiningOffset": 7,
+    "weeks": 8,
+    "hours": 20,
+    "stipendRupees": 7000,
+    "positions": 2,
+    "minimumYear": 2,
+    "programGuidance": "Any",
+    "requiredSkills": [
+      "Video Editing",
+      "Adobe Premiere Pro",
+      "Scriptwriting",
+      "Canva"
+    ],
+    "preferredSkills": [],
+    "description": "Work with an independent Hindi-language content creator producing educational and lifestyle videos for digital platforms.",
+    "responsibilities": [
+      "Edit short-form videos.",
+      "Prepare subtitles and captions.",
+      "Organize raw video assets.",
+      "Assist with scripts and content scheduling."
+    ],
+    "objectives": [
+      "Video production workflow.",
+      "Digital storytelling.",
+      "Audience-focused content creation."
+    ],
+    "ppoCriteria": null,
+    "mentorRole": "Independent creator"
+  },
+  {
+    "number": 5,
+    "title": "Full Stack Development Intern",
+    "employer": "StackSetu Labs (Demo)",
+    "organizationType": "startup",
+    "industry": "Software startup",
+    "city": "Noida",
+    "district": "Gautam Buddha Nagar",
+    "categoryNames": [
+      "Software & Web Development"
+    ],
+    "workMode": "hybrid",
+    "joiningOffset": 14,
+    "weeks": 12,
+    "hours": 35,
+    "stipendRupees": 15000,
+    "positions": 3,
+    "minimumYear": 2,
+    "programGuidance": "BTech, BCA, BSc Computer Science and equivalent programs",
+    "requiredSkills": [
+      "JavaScript",
+      "React",
+      "Node.js",
+      "SQL",
+      "Git"
+    ],
+    "preferredSkills": [],
+    "description": "Join a small software development team building dashboards and business applications for startup clients.",
+    "responsibilities": [
+      "Implement responsive frontend components.",
+      "Develop and integrate REST APIs.",
+      "Work with relational databases.",
+      "Fix bugs and participate in code reviews."
+    ],
+    "objectives": [
+      "Full-stack development.",
+      "Collaborative Git workflows.",
+      "Practical software engineering."
+    ],
+    "ppoCriteria": "Based on code quality, project delivery, technical review and available full-time positions.",
+    "mentorRole": "Engineering lead"
+  },
+  {
+    "number": 6,
+    "title": "Business Data Analytics Intern",
+    "employer": "InsightPe (Demo)",
+    "organizationType": "company",
+    "industry": "Business analytics consultancy",
+    "city": "Noida",
+    "district": "Gautam Buddha Nagar",
+    "categoryNames": [
+      "Data Analytics & Business Intelligence"
+    ],
+    "workMode": "remote",
+    "joiningOffset": 21,
+    "weeks": 8,
+    "hours": 25,
+    "stipendRupees": 10000,
+    "positions": 3,
+    "minimumYear": 2,
+    "programGuidance": "Any relevant program",
+    "requiredSkills": [
+      "Microsoft Excel",
+      "SQL",
+      "Power BI",
+      "Data Cleaning"
+    ],
+    "preferredSkills": [],
+    "description": "Assist an analytics team in converting raw business data into clear dashboards and actionable reports.",
+    "responsibilities": [
+      "Clean and organize datasets.",
+      "Write basic SQL queries.",
+      "Develop Power BI dashboards.",
+      "Prepare weekly business performance summaries."
+    ],
+    "objectives": [
+      "Data analysis.",
+      "Business intelligence.",
+      "Data visualization and reporting."
+    ],
+    "ppoCriteria": "Based on dashboard quality, analytical accuracy, communication and business hiring requirements.",
+    "mentorRole": "Analytics lead"
+  },
+  {
+    "number": 7,
+    "title": "UI/UX Design Intern",
+    "employer": "PixelAangan Studio (Demo)",
+    "organizationType": "msme",
+    "industry": "Independent design agency",
+    "city": "Lucknow",
+    "district": "Lucknow",
+    "categoryNames": [
+      "UI/UX & Graphic Design"
+    ],
+    "workMode": "remote",
+    "joiningOffset": 14,
+    "weeks": 6,
+    "hours": 20,
+    "stipendRupees": 8000,
+    "positions": 2,
+    "minimumYear": 2,
+    "programGuidance": "Any",
+    "requiredSkills": [
+      "Figma",
+      "UI Design",
+      "Wireframing",
+      "Prototyping"
+    ],
+    "preferredSkills": [],
+    "description": "Assist a small design studio in creating user-friendly interfaces for web and mobile applications.",
+    "responsibilities": [
+      "Create wireframes and interface mockups.",
+      "Build interactive Figma prototypes.",
+      "Review user journeys.",
+      "Maintain reusable design components."
+    ],
+    "objectives": [
+      "User-centered design.",
+      "Interface prototyping.",
+      "Design collaboration."
+    ],
+    "ppoCriteria": null,
+    "mentorRole": "Design lead"
+  },
+  {
+    "number": 8,
+    "title": "CAD & Manufacturing Intern",
+    "employer": "Peetal Engineering (Demo)",
+    "organizationType": "msme",
+    "industry": "Metalcraft manufacturing MSME",
+    "city": "Moradabad",
+    "district": "Moradabad",
+    "categoryNames": [
+      "Mechanical & Manufacturing Engineering"
+    ],
+    "workMode": "onsite",
+    "joiningOffset": 21,
+    "weeks": 8,
+    "hours": 30,
+    "stipendRupees": 6000,
+    "positions": 2,
+    "minimumYear": 2,
+    "programGuidance": "Mechanical Engineering and related technical programs",
+    "requiredSkills": [
+      "AutoCAD",
+      "Engineering Drawing",
+      "Quality Control",
+      "Mechanical Design"
+    ],
+    "preferredSkills": [],
+    "description": "Support a metal products manufacturer with supervised technical documentation, product drawings and manufacturing quality records.",
+    "responsibilities": [
+      "Prepare basic technical drawings.",
+      "Record product measurements.",
+      "Assist supervised quality inspections.",
+      "Document manufacturing processes."
+    ],
+    "objectives": [
+      "Industrial CAD applications.",
+      "Manufacturing documentation.",
+      "Quality control fundamentals."
+    ],
+    "ppoCriteria": null,
+    "mentorRole": "Production supervisor"
+  },
+  {
+    "number": 9,
+    "title": "Embedded Systems & IoT Intern",
+    "employer": "CircuitBridge (Demo)",
+    "organizationType": "startup",
+    "industry": "Electronics startup",
+    "city": "Ghaziabad",
+    "district": "Ghaziabad",
+    "categoryNames": [
+      "Electrical, Electronics & IoT"
+    ],
+    "workMode": "onsite",
+    "joiningOffset": 30,
+    "weeks": 12,
+    "hours": 30,
+    "stipendRupees": 12000,
+    "positions": 2,
+    "minimumYear": 2,
+    "programGuidance": "Electronics, Electrical Engineering, Computer Science and related technical programs",
+    "requiredSkills": [
+      "Arduino",
+      "C++",
+      "Embedded Systems",
+      "Sensors and Actuators"
+    ],
+    "preferredSkills": [],
+    "description": "Assist an electronics engineering team with supervised low-voltage sensor prototypes and IoT device testing.",
+    "responsibilities": [
+      "Develop basic microcontroller programs.",
+      "Connect and test sensors under supervision.",
+      "Record experimental results.",
+      "Prepare device documentation."
+    ],
+    "objectives": [
+      "Embedded programming.",
+      "IoT prototyping.",
+      "Electronics testing."
+    ],
+    "ppoCriteria": "Based on prototype quality, technical understanding, documentation and available positions.",
+    "mentorRole": "Embedded systems lead"
+  },
+  {
+    "number": 10,
+    "title": "Agricultural Field Research Intern",
+    "employer": "KisanMitra Collective (Demo)",
+    "organizationType": "company",
+    "industry": "Farmer producer organization",
+    "city": "Barabanki",
+    "district": "Barabanki",
+    "categoryNames": [
+      "Agriculture, Food & Environment",
+      "Education, Research & Training"
+    ],
+    "workMode": "onsite",
+    "joiningOffset": 7,
+    "weeks": 4,
+    "hours": 25,
+    "stipendRupees": 4000,
+    "positions": 4,
+    "minimumYear": 2,
+    "programGuidance": "BSc Agriculture, BSc and related programs",
+    "requiredSkills": [
+      "Crop Management",
+      "Survey Design",
+      "Soil Testing",
+      "Microsoft Excel"
+    ],
+    "preferredSkills": [],
+    "description": "Assist a local agricultural organization with supervised field surveys and recording information related to crops and farming practices.",
+    "responsibilities": [
+      "Assist with farmer surveys.",
+      "Record crop observations.",
+      "Support supervised soil sample documentation.",
+      "Organize agricultural data."
+    ],
+    "objectives": [
+      "Agricultural field research.",
+      "Survey methodology.",
+      "Farm data management."
+    ],
+    "ppoCriteria": null,
+    "mentorRole": "Field research coordinator"
+  },
+  {
+    "number": 11,
+    "title": "Food Quality Assurance Intern",
+    "employer": "Purvanchal Foods (Demo)",
+    "organizationType": "nonprofit",
+    "industry": "Food processing MSME",
+    "city": "Gorakhpur",
+    "district": "Gorakhpur",
+    "categoryNames": [
+      "Agriculture, Food & Environment",
+      "Healthcare, Biotechnology & Life Sciences"
+    ],
+    "workMode": "onsite",
+    "joiningOffset": 21,
+    "weeks": 6,
+    "hours": 30,
+    "stipendRupees": 5000,
+    "positions": 2,
+    "minimumYear": 2,
+    "programGuidance": "Food Technology, Biotechnology, Chemistry and related programs",
+    "requiredSkills": [
+      "Food Safety",
+      "Food Processing",
+      "Quality Control",
+      "Laboratory Documentation"
+    ],
+    "preferredSkills": [],
+    "description": "Support a food processing unit with supervised quality inspections, production records and hygiene documentation.",
+    "responsibilities": [
+      "Maintain batch documentation.",
+      "Assist supervised product quality checks.",
+      "Record hygiene inspection results.",
+      "Organize quality assurance reports."
+    ],
+    "objectives": [
+      "Food quality management.",
+      "Production documentation.",
+      "Workplace hygiene procedures."
+    ],
+    "ppoCriteria": null,
+    "mentorRole": "Quality assurance supervisor"
+  },
+  {
+    "number": 12,
+    "title": "Education & Community Outreach Intern",
+    "employer": "ShikshaSaathi (Demo)",
+    "organizationType": "msme",
+    "industry": "Educational nonprofit",
+    "city": "Sitapur",
+    "district": "Sitapur",
+    "categoryNames": [
+      "Education, Research & Training",
+      "Legal, Social Work & Public Policy"
+    ],
+    "workMode": "onsite",
+    "joiningOffset": 7,
+    "weeks": 4,
+    "hours": 20,
+    "stipendRupees": 0,
+    "positions": 5,
+    "minimumYear": 2,
+    "programGuidance": "Any",
+    "requiredSkills": [],
+    "preferredSkills": [
+      "Teaching",
+      "Communication",
+      "Community Outreach",
+      "Lesson Planning"
+    ],
+    "description": "Support an educational nonprofit in delivering supervised learning activities and organizing educational resources.",
+    "responsibilities": [
+      "Assist teachers during learning sessions.",
+      "Prepare simple educational materials.",
+      "Organize student participation records.",
+      "Assist supervised community outreach."
+    ],
+    "objectives": [
+      "Teaching fundamentals.",
+      "Community engagement.",
+      "Educational programme coordination."
+    ],
+    "ppoCriteria": null,
+    "mentorRole": "Education program coordinator"
+  },
+  {
+    "number": 13,
+    "title": "Logistics & Warehouse Operations Intern",
+    "employer": "ShipSathi (Demo)",
+    "organizationType": "company",
+    "industry": "Logistics and distribution business",
+    "city": "Meerut",
+    "district": "Meerut",
+    "categoryNames": [
+      "Logistics, Hospitality & Tourism"
+    ],
+    "workMode": "onsite",
+    "joiningOffset": 14,
+    "weeks": 6,
+    "hours": 30,
+    "stipendRupees": 6500,
+    "positions": 3,
+    "minimumYear": 2,
+    "programGuidance": "BBA, BCom and other relevant programs",
+    "requiredSkills": [
+      "Inventory Management",
+      "Warehouse Operations",
+      "Microsoft Excel",
+      "Dispatch Coordination"
+    ],
+    "preferredSkills": [],
+    "description": "Work with a local logistics team to organize inventory information and assist daily shipment coordination.",
+    "responsibilities": [
+      "Maintain inventory records.",
+      "Track inbound and outbound shipments.",
+      "Prepare dispatch summaries.",
+      "Assist operational reporting."
+    ],
+    "objectives": [
+      "Logistics coordination.",
+      "Warehouse operations.",
+      "Inventory reporting."
+    ],
+    "ppoCriteria": "Based on accuracy, attendance, operational performance and available positions.",
+    "mentorRole": "Warehouse supervisor"
+  },
+  {
+    "number": 14,
+    "title": "Tourism Content & Guest Relations Intern",
+    "employer": "Kashi Trails (Demo)",
+    "organizationType": "msme",
+    "industry": "Local tourism and travel business",
+    "city": "Varanasi",
+    "district": "Varanasi",
+    "categoryNames": [
+      "Logistics, Hospitality & Tourism",
+      "Media, Content & Communication"
+    ],
+    "workMode": "hybrid",
+    "joiningOffset": 14,
+    "weeks": 4,
+    "hours": 20,
+    "stipendRupees": 4500,
+    "positions": 2,
+    "minimumYear": 2,
+    "programGuidance": "Any",
+    "requiredSkills": [
+      "Content Writing",
+      "Guest Relations",
+      "English Communication",
+      "Travel Planning"
+    ],
+    "preferredSkills": [],
+    "description": "Assist a local tourism business in developing informative travel content and coordinating guest communications.",
+    "responsibilities": [
+      "Draft itinerary descriptions.",
+      "Research local tourism attractions.",
+      "Assist guest inquiries.",
+      "Prepare destination information materials."
+    ],
+    "objectives": [
+      "Tourism operations.",
+      "Travel communication.",
+      "Customer relationship management."
+    ],
+    "ppoCriteria": null,
+    "mentorRole": "Guest services lead"
+  },
+  {
+    "number": 15,
+    "title": "Generative AI & Automation Intern",
+    "employer": "BharatBot Labs (Demo)",
+    "organizationType": "startup",
+    "industry": "AI startup led by a technical founder",
+    "city": "Lucknow",
+    "district": "Lucknow",
+    "categoryNames": [
+      "AI, Machine Learning & Data Science",
+      "Software & Web Development"
+    ],
+    "workMode": "remote",
+    "joiningOffset": 30,
+    "weeks": 12,
+    "hours": 35,
+    "stipendRupees": 18000,
+    "positions": 2,
+    "minimumYear": 3,
+    "programGuidance": "BTech, BCA, BSc Computer Science and related programs",
+    "requiredSkills": [
+      "Python",
+      "Large Language Models",
+      "Prompt Engineering",
+      "REST APIs",
+      "Git"
+    ],
+    "preferredSkills": [],
+    "description": "Work with a technical founder on AI-powered business workflow prototypes using large language models and structured API integrations.",
+    "responsibilities": [
+      "Develop Python-based AI workflow prototypes.",
+      "Integrate LLM APIs.",
+      "Test structured model outputs.",
+      "Document prompts and evaluation results."
+    ],
+    "objectives": [
+      "Applied generative AI.",
+      "AI API integration.",
+      "LLM evaluation and automation."
+    ],
+    "ppoCriteria": "Based on implementation quality, evaluation results, technical understanding and available positions.",
+    "mentorRole": "Technical founder"
+  }
+]

@@ -9,9 +9,16 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      if (safe === "/employer/onboarding") await supabase.rpc("register_employer_user");
+      if (safe === "/employer/onboarding") {
+        const { error: bootstrapError } = await supabase.rpc("register_employer_user");
+        if (bootstrapError) {
+          console.error("Employer signup bootstrap failed", { code: bootstrapError.code, message: bootstrapError.message });
+          return NextResponse.redirect(new URL("/restricted?error=setup", url.origin));
+        }
+      }
       return NextResponse.redirect(new URL(safe, url.origin));
     }
+    console.error("Supabase auth callback exchange failed", { code: error.code, status: error.status });
   }
   return NextResponse.redirect(new URL("/login?error=callback", url.origin));
 }

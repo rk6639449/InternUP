@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-// Public sign-up has no role field. The auth trigger assigns student by default;
-// employer and administrator roles require a trusted server-side process.
+// Identity fields are validated here; the requested public role is validated
+// separately and applied only through the trusted employer bootstrap RPC.
 export const signUpSchema = z.object({
   email: z.email().max(320),
   password: z.string().min(12).max(128),

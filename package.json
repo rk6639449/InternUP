@@ -9,7 +9,9 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "seed:local": "node --env-file=.env.local scripts/seed-local.mjs --allow-local-seed"
+    "seed:local": "node --env-file=.env.local scripts/seed-local.mjs --allow-local-seed",
+    "seed:internships": "node --env-file=.env.local scripts/seed-demo-internships.mjs",
+    "admin:provision": "node --env-file=.env.local scripts/provision-platform-admin.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

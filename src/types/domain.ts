@@ -69,15 +69,11 @@ export interface InternshipTerms {
   versionNumber: number;
   title: string;
   workMode: WorkMode;
-  earliestStartDate: DateOnly;
-  latestStartDate: DateOnly;
-  minDurationWeeks: number;
-  preferredDurationWeeks: number;
-  maxDurationWeeks: number;
-  minWeeklyHours: number;
-  preferredWeeklyHours: number;
-  maxWeeklyHours: number;
-  minTotalHours: number;
+  joiningDate: DateOnly;
+  durationWeeks: number;
+  hoursPerWeek: number;
+  endDateExclusive: DateOnly;
+  totalInternshipHours: number;
   paidStatus: "paid" | "unpaid";
   guaranteedStipendPaise: number;
 }
@@ -121,21 +117,6 @@ export interface MatchResult {
   algorithmVersion: string;
   calculatedAt: string;
   isCurrent: boolean;
-}
-
-export interface FlexMatchProposal {
-  id: string;
-  matchResultId: string;
-  internshipId: string;
-  proposedStartDate: DateOnly;
-  proposedEndDateExclusive: DateOnly;
-  proposedDurationWeeks: number;
-  proposedWeeklyHours: number;
-  proposedTotalHours: number;
-  studentApprovedAt: string | null;
-  employerApprovedAt: string | null;
-  status: "pending_student" | "pending_employer" | "approved" | "rejected" | "expired" | "withdrawn";
-  expiresAt: string;
 }
 
 export interface ShortlistEntry {

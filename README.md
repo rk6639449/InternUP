@@ -1,6 +1,6 @@
 # Kasauti 2.0
 
-A Next.js App Router application backed by the existing hosted Supabase project and deployed through Vercel. Phase 2 adds authentication and role-based onboarding. Docker and local database infrastructure are not required.
+A Next.js App Router application backed by the existing hosted Supabase project and deployed through Vercel. The MVP includes employer verification, Hindi/English/Hinglish voice and text AI internship drafting, fixed schedule terms, Pakka Terms checks, versioned publishing, admin review, and student opportunity discovery. FlexMatch and schedule negotiation are out of MVP scope; old hosted history is retained. Docker and local database infrastructure are not required.
 
 ## Run the application
 
@@ -10,7 +10,7 @@ A Next.js App Router application backed by the existing hosted Supabase project 
 
 ## Supabase and migrations
 
-Migrations in `supabase/migrations` are version-controlled. Never use database reset, truncate, or drop commands against the hosted project. Review `npx supabase db push --dry-run --remote` and verify the project before requesting approval to apply migrations. The Phase 2 bootstrap migration must be applied before employer onboarding works. Hosted database state and Auth email delivery have not been verified by unit tests.
+Migrations in `supabase/migrations` are version-controlled. Never use database reset, truncate, or drop commands against the hosted project. Review `npx supabase db push --dry-run --remote` and verify the project before applying additive migrations. Hosted database state and Auth email delivery are separate from local unit-test coverage.
 
 Generate types from the linked hosted project after migrations are applied:
 
@@ -22,7 +22,16 @@ The pgTAP suite is retained at `supabase/tests/security_rls.sql`; it is not requ
 
 ## Vercel and Supabase Auth
 
-Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the actual production `NEXT_PUBLIC_SITE_URL` in Vercel. Keep any service-role key server-only. In Supabase Auth URL Configuration set Site URL to the real production origin and allow the exact `/auth/callback` redirect. Keep email confirmation enabled. See [authentication setup](docs/authentication.md).
+Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the actual production `NEXT_PUBLIC_SITE_URL` in Vercel. Keep any service-role key server-only. In Supabase Auth URL Configuration set Site URL to the real production origin and allow the exact `/auth/callback` redirect. Keep email confirmation enabled. For live AI drafting, set server-only `GEMINI_API_KEY` in local and Vercel environments; `GEMINI_MODEL` is optional. Manual drafting works without an AI key. See [authentication setup](docs/authentication.md).
+
+To provision an existing Supabase Auth user as the platform admin, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`, then run `npm run admin:provision -- --email=admin@example.com --confirm-platform-admin-provision` (or pass `--user-id=<uuid>`). The command updates only the matching profile role and requires its explicit confirmation flag.
+
+## Demo openings
+
+Use Node.js 24 and the server credentials in `.env.local`. Preview the seed with
+`npm run seed:internships -- --project-ref=amocaeukstntldqamvrd --dry-run`.
+After reviewing the plan, replace `--dry-run` with `--confirm-hosted-demo-seed` to publish the demo openings to InternUP.
+Re-running preserves existing published terms and dates.
 
 ## Checks
 

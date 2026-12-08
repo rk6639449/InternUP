@@ -9,7 +9,7 @@ Create feature modules when a workflow is implemented; do not add empty scaffold
 - `internships`: drafting, verified publication, and versioned Pakka Terms.
 - `skill-passport`: declared skills, task submissions, reviewer assessment, and evidence sharing.
 - `matching`: deterministic hard constraints, explainable matching, and result invalidation.
-- `flexmatch`: schedule proposals and student-controlled acceptance.
+- Fixed-term matching must validate student availability against confirmed internship schedules. FlexMatch and schedule negotiation are removed from the MVP.
 - `shortlists`: server-sanitized candidate projection and mutual interests.
 - `offers`: immutable terms snapshots, offer state, and commitments.
 - `trust`: reports, moderation, and append-only audit workflows.
