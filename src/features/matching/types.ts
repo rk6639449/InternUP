@@ -1,4 +1,4 @@
-export const MATCH_VERSION = "kasauti-fixed-v3";
+export const MATCH_VERSION = "kasauti-fixed-v4";
 export const WORK_MODES = ["remote", "hybrid", "onsite"] as const;
 export type WorkMode = typeof WORK_MODES[number];
 export type MoneyBasis = "month" | "hour" | "total";

@@ -27,13 +27,27 @@ const opening: Opening = {
 const score = (candidate: StudentInput = student, role: Opening = opening) => evaluatePair(candidate, role, today);
 
 describe("fixed reciprocal matching", () => {
-  it("matches skill IDs exactly, deduplicates requirements, and weights desired gaps without rejecting the candidate", () => {
-    const result = score(student, { ...opening, skills: [...opening.skills, opening.skills[0]] });
+  it("scores distinct required skills and keeps students with partial or zero coverage eligible", () => {
+    const role = { ...opening, skills: [
+      ...opening.skills, opening.skills[0], { id: "typescript", name: "TypeScript", required: true },
+    ] };
+    const result = score({ ...student, skills: ["react", "react", "css"] }, role);
     expect(result.eligibility).toBe("eligible");
-    expect(result.matchedSkillIds).toEqual(["react"]);
-    expect(result.missingSkillIds).toEqual(["css"]);
-    expect(result.skillCoverage).toBeCloseTo(2 / 3);
-    expect(score({ ...student, skills: ["React"] }).eligibility).toBe("ineligible");
+    expect(result.matchedSkillIds).toEqual(["react", "css"]);
+    expect(result.missingSkillIds).toEqual(["typescript"]);
+    expect(result.skillCoverage).toBe(0.5);
+    expect(result.reasons).toContain("Matches 1 of 2 required skills.");
+    const zero = score({ ...student, skills: ["React", "css"] }, role);
+    const full = score({ ...student, skills: ["react", "typescript"] }, role);
+    expect(zero).toMatchObject({ eligibility: "eligible", skillCoverage: 0, failed: [] });
+    expect(full).toMatchObject({ eligibility: "eligible", skillCoverage: 1 });
+    expect([zero, result, full].sort(rankEmployer)).toEqual([full, result, zero]);
+  });
+
+  it("omits required skill coverage when the opening only lists trainable skills", () => {
+    const result = score(student, { ...opening, skills: opening.skills.filter((skill) => !skill.required) });
+    expect(result).toMatchObject({ eligibility: "eligible", skillCoverage: null });
+    expect(result.employerComponents.some(({ key }) => key === "skills")).toBe(false);
   });
 
   it("lowers scores for schedule mismatches without blocking eligible students", () => {
@@ -86,9 +100,9 @@ describe("fixed reciprocal matching", () => {
   });
 
   it("renormalizes omitted evidence and unknown preferences, and bounds reciprocal scores", () => {
-    const result = score();
+    const result = score({ ...student, skills: [] });
     expect(result.employerComponents.some(({ key }) => key === "evidence")).toBe(false);
-    expect(result.employerScore).toBeCloseTo((0.4 * (2 / 3) + 0.2 + 0.15) / 0.75);
+    expect(result.employerScore).toBeCloseTo((0.2 + 0.15) / 0.75);
     expect(score({ ...student, preferences: { ...student.preferences, targetPay: null } }).studentComponents.map(({ key }) => key)).not.toContain("pay");
     expect(harmonicMean(0, 0)).toBe(0);
     for (const a of [0, 0.1, 0.5, 1]) for (const b of [0, 0.1, 0.5, 1]) {
@@ -99,16 +113,17 @@ describe("fixed reciprocal matching", () => {
 
   it("boosts the base score only for the best assessment per distinct requested skill", () => {
     const assessment = (skillId: string, grade: number): MatchEvidence => ({ skillId, score: grade, assessedAt: today, type: "ai_assessed", strengths: [] });
-    const baseline = score();
-    const result = score({ ...student, evidence: [assessment("react", 0.5), assessment("react", 0.8), assessment("python", 1)] },
+    const unclaimed = { ...student, skills: [] };
+    const baseline = score(unclaimed);
+    const result = score({ ...unclaimed, evidence: [assessment("react", 0.5), assessment("react", 0.8), assessment("python", 1)] },
       { ...opening, skills: [...opening.skills, opening.skills[0]] });
     const expected = baseline.employerScore! + 0.25 * (0.8 / 2) * (1 - baseline.employerScore!);
     expect(result.employerBaseScore).toBe(baseline.employerScore);
     expect(result.employerScore).toBeCloseTo(expected);
     expect(result.reciprocalScore).toBeCloseTo(harmonicMean(baseline.studentScore!, expected));
     expect(result.evidence).toEqual([assessment("react", 0.8)]);
-    expect(score({ ...student, evidence: [assessment("python", 1)] }).reciprocalScore).toBe(baseline.reciprocalScore);
-    expect(score({ ...student, skills: [], evidence: [assessment("react", 1)] }).eligibility).toBe("ineligible");
+    expect(score({ ...unclaimed, evidence: [assessment("python", 1)] }).reciprocalScore).toBe(baseline.reciprocalScore);
+    expect(result).toMatchObject({ eligibility: "eligible", skillCoverage: 0 });
     const noRequirements = score({ ...student, evidence: [assessment("react", 1)] }, { ...opening, skills: [] });
     expect(noRequirements.evidenceBoost).toBe(0);
   });
@@ -162,9 +177,10 @@ describe("FairSpread", () => {
     const result = candidatePools([
       opening, { ...opening, id: "paused", status: "paused" }, { ...opening, id: "full", positions: 0 },
       { ...opening, id: "expired", start: "2026-11-20", end: today },
-    ], [student, { ...student, id: "ineligible", skills: [] }], today);
+    ], [student, { ...student, id: "no-skills", skills: [] },
+      { ...student, id: "ineligible", preferences: { ...student.preferences, acceptableModes: ["onsite"] } }], today);
     const rankings = allocateFairSpread(result);
-    expect(rankings.get(opening.id)?.map(({ identity }) => identity)).toEqual([student.id]);
+    expect(rankings.get(opening.id)?.map(({ identity }) => identity)).toEqual([student.id, "no-skills"]);
     for (const id of ["paused", "full", "expired"]) expect(rankings.get(id)).toEqual([]);
   });
 

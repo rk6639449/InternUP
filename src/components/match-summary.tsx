@@ -14,10 +14,10 @@ export function MatchBadge({ score }: { score: number }) {
 
 export function MatchSkills({ match, opening }: { match: Match; opening: Opening }) {
   const matched = opening.skills.filter((skill) => match.matchedSkillIds.includes(skill.id));
-  const missing = opening.skills.filter((skill) => !skill.required && match.missingSkillIds.includes(skill.id));
+  const missing = opening.skills.filter((skill) => match.missingSkillIds.includes(skill.id));
   return <div className="mt-4 space-y-2 text-sm">
     <p><span className="font-medium text-slate-900">Matched skills </span>{matched.map(({ name }) => name).join(", ") || "None declared for this role"}</p>
-    {missing.length > 0 && <p><span className="font-medium text-slate-900">Missing desired skills </span>{missing.map(({ name }) => name).join(", ")}</p>}
+    {missing.length > 0 && <p><span className="font-medium text-slate-900">Skill gaps </span>{missing.map(({ name }) => name).join(", ")}</p>}
   </div>;
 }
 

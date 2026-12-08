@@ -102,7 +102,7 @@ function MatchCard({ opening, match, expanded }: Row & { expanded: boolean }) {
       {eligible && match.reasons.length > 0 && <><h4 className="mt-4 text-sm font-semibold">Why this matches you</h4><MatchReasons reasons={match.reasons} /></>}
       {match.studentScore !== null && match.employerScore !== null && <>
         <p className="mt-3 font-medium">Student satisfaction {percentage(match.studentScore)} · Employer suitability {percentage(match.employerScore)}</p>
-        <p className="mt-1">Weighted skill coverage {match.skillCoverage === null ? "not applicable" : percentage(match.skillCoverage)}</p>
+        <p className="mt-1">Required skill coverage {match.skillCoverage === null ? "not applicable" : percentage(match.skillCoverage)}</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <ScoreParts title="Your preferences" parts={match.studentComponents} />
           <ScoreParts title="Employer requirements" parts={match.employerComponents} />

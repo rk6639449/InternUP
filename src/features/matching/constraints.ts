@@ -48,9 +48,6 @@ export function checkConstraints(student: StudentInput, opening: Opening, today:
     failed.push("The stipend is below your minimum requirement.");
   }
 
-  const claimed = new Set(student.skills);
-  const missingRequired = opening.skills.filter((skill) => skill.required && !claimed.has(skill.id));
-  if (missingRequired.length) failed.push(`Missing mandatory skills: ${missingRequired.map((skill) => skill.name).join(", ")}.`);
   if (p.ppo === "required" && opening.ppo === "not_available") failed.push("Your preference requires a PPO pathway.");
 
   return { blocked: false, failed, missing, pay };

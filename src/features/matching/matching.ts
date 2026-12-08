@@ -18,8 +18,9 @@ export function evaluatePair(student: StudentInput, opening: Opening, today: str
   const evidence = [...bestEvidence.values()];
   const skillIds = new Set(student.skills);
   const matched = skills.filter((skill) => skillIds.has(skill.id));
-  const weight = (rows: typeof skills) => rows.reduce((sum, skill) => sum + (skill.required ? 2 : 1), 0);
-  const coverage = skills.length ? weight(matched) / weight(skills) : null;
+  const requiredCount = skills.filter((skill) => skill.required).length;
+  const matchedRequiredCount = matched.filter((skill) => skill.required).length;
+  const coverage = requiredCount ? matchedRequiredCount / requiredCount : null;
   const interest = student.interests.length && opening.categories.length
     ? Number(opening.categories.some((category) => student.interests.includes(category))) : null;
   const gates = checkConstraints(student, opening, today);
@@ -46,7 +47,7 @@ export function evaluatePair(student: StudentInput, opening: Opening, today: str
     evidenceBoost: employerScore - scores.employer.score,
     reciprocalScore: harmonicMean(scores.student.score, employerScore),
     studentComponents: scores.student.components, employerComponents: scores.employer.components,
-    reasons: explainMatch(student, opening, matched.length, skills.length, interest),
+    reasons: explainMatch(student, opening, matchedRequiredCount, requiredCount, interest),
   };
 }
 

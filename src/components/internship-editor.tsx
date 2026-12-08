@@ -233,10 +233,10 @@ export function InternshipEditor({ catalog, initial, internshipId, verified, inp
       <section className="panel p-4 sm:p-5"><div className="mb-5"><h2 className="mt-1 text-xl font-semibold">Role details</h2></div><div className="grid gap-4 sm:grid-cols-2">{field("title","Internship title","text",true)}{field("industry","Industry / domain","text",true)}<div className="sm:col-span-2">{listField("description","Description",true)}</div><div className="sm:col-span-2">{listField("responsibilities","Responsibilities",true)}</div><div className="sm:col-span-2">{listField("learningObjectives","Learning objectives",true)}</div>{field("availablePositions","Available positions","number",true)}{field("shortlistQuota","Candidate shortlist limit","number",true)}</div></section>
       <section className="space-y-4 panel p-4 sm:p-5">
         <h2 className="text-xl font-semibold">Categories and skills</h2>
-        <p className="text-sm text-slate-600">Leave required skills empty for roles with no prerequisites.</p>
+        <p className="text-sm text-slate-600">Required skills affect match scores. Students can match with partial coverage.</p>
         <SkillSelector catalog={catalog} maxSkills={100} categoryDropdown
           categories={{ ids: selectedCategories, onChange: selectionChange(setSelectedCategories), label: "Internship categories" }}
-          skills={{ ids: selectedRequired, onChange: selectionChange(setSelectedRequired), label: "Required at joining" }}
+          skills={{ ids: selectedRequired, onChange: selectionChange(setSelectedRequired), label: "Required skills" }}
           unavailableSkillIds={selectedTrainable} />
         {catalog && <details open={selectedTrainable.length > 0}>
           <summary className="cursor-pointer text-sm font-semibold text-emerald-900">Trainable skills (optional)</summary>

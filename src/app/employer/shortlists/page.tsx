@@ -160,7 +160,7 @@ async function CandidateRecommendations({ searchParams }: { searchParams: Query 
               <h2 className="font-semibold">{candidateLabel(match.studentId)}</h2>
               <MatchBadge score={match.reciprocalScore!} />
             </div>
-            <p className="mt-3 text-sm">Employer suitability {percentage(match.employerScore!)} · Skill coverage {match.skillCoverage === null ? "not applicable" : percentage(match.skillCoverage)}</p>
+            <p className="mt-3 text-sm">Employer suitability {percentage(match.employerScore!)} · Required skill coverage {match.skillCoverage === null ? "not applicable" : percentage(match.skillCoverage)}</p>
             <MatchSkills match={match} opening={opening} />
             <EmployerEvidence opening={opening} match={match} />
             {match.reasons.length > 0 && <details className="mt-3 text-sm"><summary className="min-h-9 font-semibold text-brand">Why this candidate matches</summary><MatchReasons reasons={match.reasons} /></details>}

@@ -47,7 +47,7 @@ export function calculateScores(student: StudentInput, opening: Opening, monthly
       ["ppo", "PPO preference", 0.10, ppo],
     ]),
     employer: weighted([
-      ["skills", "Skill coverage", 0.40, skillCoverage],
+      ["skills", "Required skill coverage", 0.40, skillCoverage],
       ["readiness", "Schedule fit", 0.20, availability],
       ["interest", "Role interests", 0.15, interest],
     ]),
