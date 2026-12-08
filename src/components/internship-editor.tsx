@@ -234,7 +234,7 @@ export function InternshipEditor({ catalog, initial, internshipId, verified, inp
       <section className="space-y-4 panel p-4 sm:p-5">
         <h2 className="text-xl font-semibold">Categories and skills</h2>
         <p className="text-sm text-slate-600">Leave required skills empty for roles with no prerequisites.</p>
-        <SkillSelector catalog={catalog} maxSkills={100}
+        <SkillSelector catalog={catalog} maxSkills={100} categoryDropdown
           categories={{ ids: selectedCategories, onChange: selectionChange(setSelectedCategories), label: "Internship categories" }}
           skills={{ ids: selectedRequired, onChange: selectionChange(setSelectedRequired), label: "Required at joining" }}
           unavailableSkillIds={selectedTrainable} />
