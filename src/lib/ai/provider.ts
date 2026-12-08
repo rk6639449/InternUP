@@ -5,6 +5,8 @@ export class AiProviderError extends Error {
   }
 }
 
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+
 export async function requestStructuredOutput(input: {
   name: string;
   instructions: string;
@@ -13,9 +15,9 @@ export async function requestStructuredOutput(input: {
 }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new AiProviderError("AI provider is not configured.");
-  const model = encodeURIComponent(process.env.GEMINI_MODEL || "gemini-2.5-flash");
+  let model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   const signal = AbortSignal.timeout(25_000);
-  const send = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+  const send = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
     headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
     signal,
@@ -28,6 +30,11 @@ export async function requestStructuredOutput(input: {
   let response: Response;
   try {
     response = await send();
+    if (response.status === 404 && model !== DEFAULT_GEMINI_MODEL) {
+      await response.body?.cancel();
+      model = DEFAULT_GEMINI_MODEL;
+      response = await send();
+    }
     if (response.status === 503) {
       await response.body?.cancel();
       await new Promise((resolve) => setTimeout(resolve, 1000 + Math.random() * 250));
@@ -53,7 +60,7 @@ export async function requestStructuredOutput(input: {
     throw new AiProviderError("AI provider returned no structured content.", response.status);
   }
   try {
-    return JSON.parse(text) as unknown;
+    return { output: JSON.parse(text) as unknown, model };
   } catch {
     throw new AiProviderError("AI provider returned invalid structured content.", response.status);
   }

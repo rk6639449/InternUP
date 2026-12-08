@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     description,
   });
   try {
-    const output = await requestStructuredOutput({ name: "kasauti_internship_draft", instructions: system, content: prompt, schema: outputSchema });
+    const { output } = await requestStructuredOutput({ name: "kasauti_internship_draft", instructions: system, content: prompt, schema: outputSchema });
     const parsed = generatedInternshipSchema.safeParse(output);
     if (!parsed.success) { console.error("AI structured output validation failed"); return NextResponse.json({ error: "AI returned an invalid draft. Continue with the manual form." }, { status: 502 }) }
     const { statedSkillNames, suggestedSkillNames, suggestedCategoryNames, ...draft } = parsed.data;

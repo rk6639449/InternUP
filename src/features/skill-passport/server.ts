@@ -106,10 +106,10 @@ export async function evaluateAssessment(student: Student, attemptId: string) {
   if (!lease) return false;
   try {
     const assessment = await loadAssessment(student, attemptId);
-    const grades = await evaluatePracticalAnswers(assessment.skill.name, assessment.quiz, assessment.answers);
+    const { grades, model } = await evaluatePracticalAnswers(assessment.skill.name, assessment.quiz, assessment.answers);
     const grading = buildGrade(assessment.quiz, assessment.answers, grades);
     const { data, error } = await db.rpc("complete_skill_assessment", { ...request, p_claim: lease, p_grading: grading,
-      p_score: grading.total / 100, p_model: grades.length ? `gemini:${process.env.GEMINI_MODEL || "gemini-2.5-flash"}` : "deterministic-mcq",
+      p_score: grading.total / 100, p_model: model ? `gemini:${model}` : "deterministic-mcq",
       p_quotes: grading.practical.flatMap(({ evidenceQuote }) => evidenceQuote ? [evidenceQuote] : []),
     });
     if (error) throw new Error(`Evaluation could not be saved (${error.code})`);

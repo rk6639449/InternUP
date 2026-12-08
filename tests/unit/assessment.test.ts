@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildGrade, publicAssessment } from "@/features/skill-passport/grading";
+import { requestStructuredOutput } from "@/lib/ai/provider";
 import { practicalGradeSchema, quizSchema } from "@/lib/validations/assessment";
 
 const quiz = quizSchema.parse({
@@ -14,6 +15,11 @@ const quiz = quizSchema.parse({
 const practicalGrade = practicalGradeSchema.parse({ questionId: "q4", awardedMarks: 25,
   rubricBreakdown: { correctness: 15, completion: 6, reasoning: 4 }, evidenceQuote: "SUM(B2:B4)",
   strengths: ["Correct function"], improvementAreas: ["Explain the range"], feedback: "Use the rows in the range." });
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("practical assessments", () => {
   it("exposes five public questions with a fixed 30/70 split and no private grading fields", () => {
@@ -42,5 +48,18 @@ describe("practical assessments", () => {
     ]);
     expect(buildGrade(quiz, answers, [{ ...practicalGrade, evidenceQuote: "fabricated" }]).practical[0].evidenceQuote).toBe("");
     expect(() => buildGrade(quiz, answers, [])).toThrow("Missing practical grade");
+  });
+
+  it("uses the supported Gemini model when a configured model is retired and reports the model that responded", async () => {
+    vi.stubEnv("GEMINI_MODEL", "gemini-2.5-flash");
+    vi.stubEnv("GEMINI_API_KEY", "synthetic-test-key");
+    const fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(Response.json({ candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }] }));
+    vi.stubGlobal("fetch", fetch);
+    await expect(requestStructuredOutput({ name: "test", instructions: "Test", content: "Fictional example", schema: {} }))
+      .resolves.toEqual({ output: { ok: true }, model: "gemini-3.5-flash-lite" });
+    expect(fetch.mock.calls.map(([url]) => url.split("/models/").at(1))).toEqual([
+      "gemini-2.5-flash:generateContent", "gemini-3.5-flash-lite:generateContent",
+    ]);
   });
 });
