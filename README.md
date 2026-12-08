@@ -1,28 +1,48 @@
-# InternUP
+# Kasauti 2.0
 
-A Next.js App Router starter configured for Supabase and Vercel.
+Kasauti is a proof-powered internship exchange for Year-2+ students and employers in Uttar Pradesh. This repository is a Next.js App Router modular monolith backed by Supabase and deployable on Vercel. Phase 1 establishes the database, access policies, validation, and project conventions; product screens and matching workflows are later phases.
 
 ## Local development
 
-1. Install dependencies with `npm install`.
-2. Copy `.env.example` to `.env.local`.
-3. In your Supabase project, find the Project URL and publishable key in **Project Settings → API** and add them to `.env.local`.
-4. Start the app with `npm run dev` and open <http://localhost:3000>.
+Requirements: Node.js 20+, npm, Docker Desktop (for the local Supabase stack), and the Supabase CLI (`npx supabase`).
 
-The app uses `@supabase/ssr` with separate browser and server clients. `proxy.ts` refreshes Supabase Auth sessions and propagates updated cookies. Supabase environment variables are optional while scaffolding; the home page reports when they have not been added.
+1. Install dependencies: `npm install`.
+2. Copy `.env.example` to `.env.local` only if you do not already have a local environment file. Add the Supabase project URL and publishable key. Keep the service role key server-only.
+3. Start local Supabase: `npx supabase start`.
+4. Apply local migrations and synthetic reference data: `npx supabase db reset`.
+5. Start Next.js: `npm run dev` and open <http://localhost:3000>.
 
-## Deploy to Vercel
+The local reset command targets the Supabase stack on the local machine and recreates that local database. Do not use it against a hosted project. Synthetic authenticated accounts can be added to the local stack with `npm run seed:local`; the script requires `--allow-local-seed` and rejects non-local Supabase URLs.
 
-1. Push this repository to GitHub, GitLab, or Bitbucket.
-2. Import the repository in Vercel. Vercel detects Next.js and configures the build automatically.
-3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` under **Project Settings → Environment Variables** for the environments you plan to deploy.
-4. Deploy. For Supabase Auth, add the deployed site URL to the Supabase project's **Authentication → URL Configuration**.
+## Supabase database
 
-For local preview builds, add the same values to `.env.local`. Never put a Supabase secret or service-role key in a `NEXT_PUBLIC_` variable or browser code.
+Migrations in `supabase/migrations` are ordered by timestamp. `supabase/seed.sql` contains synthetic institutions, employers, openings, and skills only. It creates no published openings and uses no production credentials. The pgTAP security suite is `supabase/tests/security_rls.sql`.
+
+Run the local database security checks with `npx supabase test db`. Generate database types after starting the local stack and applying migrations:
+
+```powershell
+npx supabase gen types typescript --local | Out-File -Encoding utf8 src/types/database.generated.ts
+```
+
+For a hosted project, link the CLI to the intended Supabase project, review `npx supabase db push --dry-run --remote`, and only then apply with `npx supabase db push --remote`. The project reference is available in Supabase Project Settings. Review the target and migration plan before applying any hosted change.
+
+## Vercel deployment
+
+Import the repository into Vercel; it detects Next.js automatically. Configure these environment variables in Vercel for each deployment environment:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` only for server-side code paths that need privileged operations; never prefix it with `NEXT_PUBLIC_` or import it into client code.
+
+Set the production site URL in Supabase Auth URL Configuration when Auth flows are introduced. Vercel deployment and hosted database migrations are separate steps; this Phase 1 change does not deploy either one.
 
 ## Commands
 
-- `npm run dev` — local development
-- `npm run build` — production build
-- `npm run start` — serve a production build
+- `npm run dev` — run Next.js locally
 - `npm run lint` — run ESLint
+- `npm run typecheck` — check TypeScript
+- `npm test` — run Zod validation unit tests
+- `npm run build` — create a production build
+- `npx supabase test db` — run local pgTAP database tests
+
+See [architecture](docs/architecture.md), [database design](docs/database.md), [security decisions](docs/security.md), and the [development roadmap](docs/development-roadmap.md).
