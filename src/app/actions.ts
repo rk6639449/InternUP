@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/admin";
 import { signUpSchema } from "@/lib/validations/auth";
 import { getPublicSiteUrl } from "@/lib/site-url";
 import { internshipDraftFormSchema } from "@/lib/validations/internship-posting";
@@ -215,7 +216,8 @@ function parseInternshipForm(form: FormData) {
     workMode: form.get("workMode") || undefined, district: form.get("district"), city: form.get("city"),
     joiningDate: form.get("joiningDate"), durationWeeks: form.get("durationWeeks"), hoursPerWeek: form.get("hoursPerWeek"), paidStatus: form.get("paidStatus") || undefined,
     stipendRupees: form.get("stipendRupees"), stipendBasis: form.get("stipendBasis") || undefined,
-    ppo: form.get("ppo"), ppoConditions: form.get("ppoConditions"), requiredSkills: form.get("requiredSkills") ?? "",
+    stipendFrequency: form.get("stipendFrequency") || undefined,
+    ppo: form.get("ppo") || undefined, ppoConditions: form.get("ppoConditions"), requiredSkills: form.get("requiredSkills") ?? "",
     trainableSkills: form.get("trainableSkills") ?? "", skillCategoryIds: form.get("skillCategoryIds") ?? "",
     additionalNotes: form.get("additionalNotes"),
     pakkaWarnings: form.get("pakkaWarnings"), pakkaAmbiguities: form.get("pakkaAmbiguities"), pakkaMissing: form.get("pakkaMissing"),
@@ -232,14 +234,6 @@ function draftPayload(value: NonNullable<ReturnType<typeof parseInternshipForm>[
   };
 }
 
-function stipendFrequencyFromDescription(description: string) {
-  const normalized = description.toLowerCase();
-  if (/\b(?:weekly|every week|per week|each week)\b|हर हफ्ते|साप्ताहिक/u.test(normalized)) return "weekly" as const;
-  if (/\b(?:one[- ]time|single payment|once only)\b|एक बार/u.test(normalized)) return "one_time" as const;
-  if (/\b(?:at|upon|after) the end of (?:the )?internship\b|इंटर्नशिप के अंत में/u.test(normalized)) return "end_of_internship" as const;
-  return "monthly" as const;
-}
-
 async function persistInternshipDraft(value: NonNullable<ReturnType<typeof parseInternshipForm>["data"]>) {
   const draftUrl = value.internshipId ? `/employer/post-internship?id=${value.internshipId}&` : "/employer/post-internship?";
   if (value.aiDraft && value.confirmTerms !== "true") redirect(`${draftUrl}error=ai_review`);
@@ -253,10 +247,10 @@ async function persistInternshipDraft(value: NonNullable<ReturnType<typeof parse
     p_content: draftPayload(value),
   });
   if (error || !data) {
-    console.error("Internship draft save failed", { code: error?.code, message: error?.message });
+    console.error("Internship draft save failed", { code: error?.code });
     redirect(`${draftUrl}error=${error?.code === "22023" ? "skills" : "save"}&code=${encodeURIComponent(error?.code ?? "unknown")}`);
   }
-  return { client: s, userId: user.id, internshipId: data as string };
+  return { internshipId: data as string };
 }
 
 export async function saveInternshipDraftAction(form: FormData) {
@@ -276,7 +270,8 @@ export async function publishInternshipAction(form: FormData) {
   if (!user) redirect("/login");
   const { data: profile } = await s.from("profiles").select("role,account_status").eq("id", user.id).maybeSingle();
   if (profile?.role !== "employer" || profile.account_status !== "active") redirect("/restricted");
-  const { data: membership } = await s.from("employer_memberships").select("employer_profile_id").eq("user_id", user.id).eq("is_active", true).limit(1).maybeSingle();
+  const { data: membership } = await s.from("employer_memberships").select("employer_profile_id").eq("user_id", user.id).eq("is_active", true)
+    .in("membership_role", ["owner", "recruiter"]).order("membership_role").order("created_at").limit(1).maybeSingle();
   const { data: organization } = membership ? await s.from("employer_profiles").select("verification_status").eq("id", membership.employer_profile_id).maybeSingle() : { data: null };
   if (!organization || organization.verification_status !== "verified") redirect("/employer/post-internship?error=unverified");
 
@@ -292,7 +287,7 @@ export async function publishInternshipAction(form: FormData) {
     joiningDate: draft.joiningDate, durationWeeks: draft.durationWeeks, hoursPerWeek: draft.hoursPerWeek,
     paidStatus: draft.paidStatus, guaranteedStipendPaise: stipendPaise,
     stipendBasis: draft.paidStatus === "unpaid" ? null : draft.stipendBasis ?? null,
-    stipendFrequency: draft.paidStatus === "unpaid" ? null : stipendFrequencyFromDescription(draft.description),
+    stipendFrequency: draft.paidStatus === "unpaid" ? null : draft.stipendFrequency ?? null,
     ppo: draft.ppo, ppoConditions: draft.ppoConditions || null, additionalTerms,
   });
   if (!termData.success) {
@@ -304,10 +299,12 @@ export async function publishInternshipAction(form: FormData) {
     const saved = await persistInternshipDraft(draft);
     redirect(`/employer/post-internship?id=${saved.internshipId}&error=terms&fields=availablePositions`);
   }
+  const confirmed = termData.data;
   const findings = validatePakkaTerms({
-    description: termData.data.description, responsibilities: termData.data.responsibilities, additionalTerms,
-    paidStatus: termData.data.paidStatus, stipendPaise, durationWeeks: draft.durationWeeks,
-    hoursPerWeek: draft.hoursPerWeek, joiningDate: draft.joiningDate, ppo: draft.ppo, ppoConditions: draft.ppoConditions,
+    ...confirmed, notes: draft.additionalNotes, industry: draft.industry,
+    stipendPaise, enteredStipendRupees: draft.stipendRupees,
+    stipendBasis: draft.stipendBasis, stipendFrequency: draft.stipendFrequency,
+    district: draft.district, city: draft.city, ppoConditions: draft.ppoConditions,
   });
   const blocking = findings.filter((finding) => finding.severity === "block");
   const review = findings.filter((finding) => finding.severity === "review");
@@ -315,39 +312,41 @@ export async function publishInternshipAction(form: FormData) {
   if (draft.confirmTerms !== "true") redirect(`/employer/post-internship?id=${internshipId}&error=confirm`);
   if (blocking.length) redirect(`/employer/post-internship?id=${internshipId}&error=pakka&code=${encodeURIComponent(blocking[0].code)}`);
 
+  const aiReview = draft.pakkaWarnings.length > 0;
+  const needsReview = review.length > 0 || aiReview;
   const terms = {
-    available_positions: draft.availablePositions,
-    title: termData.data.title, description: termData.data.description,
-    responsibilities: termData.data.responsibilities, learning_objectives: termData.data.learningObjectives,
-    mentor_name: termData.data.mentorName, mentor_role: termData.data.mentorRole,
-    work_mode: termData.data.workMode, district: termData.data.district, city: termData.data.city,
-    // Legacy storage requires a year array. Matching never reads this value.
-    eligible_academic_years: [2, 3, 4, 5, 6, 7, 8],
-    earliest_start_date: termData.data.joiningDate, latest_start_date: termData.data.joiningDate,
-    min_duration_weeks: termData.data.durationWeeks, preferred_duration_weeks: termData.data.durationWeeks, max_duration_weeks: termData.data.durationWeeks,
-    min_weekly_hours: termData.data.hoursPerWeek, preferred_weekly_hours: termData.data.hoursPerWeek, max_weekly_hours: termData.data.hoursPerWeek,
-    min_total_hours: termData.data.durationWeeks * termData.data.hoursPerWeek, max_total_hours: termData.data.durationWeeks * termData.data.hoursPerWeek,
-    paid_status: termData.data.paidStatus, guaranteed_stipend_paise: termData.data.guaranteedStipendPaise,
-    stipend_basis: termData.data.stipendBasis, stipend_frequency: termData.data.stipendFrequency,
-      ppo: termData.data.ppo, ppo_conditions: termData.data.ppoConditions,
-      required_skill_ids: draft.requiredSkills,
-      trainable_skill_ids: draft.trainableSkills.filter((id) => !draft.requiredSkills.includes(id)),
-      skill_category_ids: draft.skillCategoryIds, eligible_program_ids: [],
-      additional_terms: {
-      ...additionalTerms, pakkaReviewRequired: review.length > 0 || draft.pakkaWarnings.length > 0 || draft.pakkaAmbiguities.length > 0,
-      pakkaCodes: [...review.map((finding) => finding.code), ...(draft.pakkaWarnings.length ? ["ai_safety_review"] : []), ...(draft.pakkaAmbiguities.length ? ["ai_ambiguity_review"] : [])],
-      pakkaWarnings: [...review.map((finding) => finding.message), ...draft.pakkaWarnings, ...draft.pakkaAmbiguities],
+    terms_confirmed: true, available_positions: draft.availablePositions,
+    title: confirmed.title, description: confirmed.description,
+    responsibilities: confirmed.responsibilities, learning_objectives: confirmed.learningObjectives,
+    work_mode: confirmed.workMode, district: confirmed.district, city: confirmed.city,
+    joining_date: confirmed.joiningDate, duration_weeks: confirmed.durationWeeks, hours_per_week: confirmed.hoursPerWeek,
+    paid_status: confirmed.paidStatus, guaranteed_stipend_paise: confirmed.guaranteedStipendPaise,
+    stipend_basis: confirmed.stipendBasis, stipend_frequency: confirmed.stipendFrequency,
+    ppo: confirmed.ppo, ppo_conditions: confirmed.ppoConditions,
+    required_skill_ids: draft.requiredSkills,
+    trainable_skill_ids: draft.trainableSkills.filter((id) => !draft.requiredSkills.includes(id)),
+    skill_category_ids: draft.skillCategoryIds,
+    additional_terms: {
+      ...additionalTerms, pakkaReviewRequired: needsReview,
+      pakkaCodes: [...review.map(({ code }) => code), ...(aiReview ? ["ai_safety_review"] : [])],
+      pakkaWarnings: [...review.map(({ message }) => message), ...(aiReview ? ["Review the original fee, eligibility, or work condition concerns with the employer."] : [])],
     },
   };
-  const { error, data: versionId } = await s.rpc("publish_internship_draft", { p_internship_id: internshipId, p_terms: terms });
+  let service;
+  try {
+    service = createServiceClient();
+  } catch {
+    redirect(`/employer/post-internship?id=${internshipId}&error=publish`);
+  }
+  const { error } = await service.rpc("publish_reviewed_internship", { p_actor: user.id, p_internship_id: internshipId, p_terms: terms });
   if (error) {
-    console.error("Internship publish failed", { code: error.code, message: error.message });
+    console.error("Internship publish failed", { code: error.code });
     redirect(`/employer/post-internship?id=${internshipId}&error=publish&code=${encodeURIComponent(error.code ?? "unknown")}`);
   }
   revalidatePath("/employer/internships");
   revalidatePath("/student/opportunities");
   revalidatePath("/admin/dashboard");
-  redirect(`/employer/internships?saved=${versionId ? "published" : "review"}`);
+  redirect(`/employer/internships?saved=${needsReview ? "review" : "published"}`);
 }
 
 export async function employerChangeInternshipStatusAction(form: FormData) {

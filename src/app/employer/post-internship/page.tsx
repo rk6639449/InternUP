@@ -4,6 +4,8 @@ import { DashboardShell, PageHeading } from "@/components/dashboard-shell";
 import { InternshipEditor } from "@/components/internship-editor";
 import { createClient } from "@/lib/supabase/server";
 import { loadSkillCatalog } from "@/lib/skills/server";
+import { internshipGenerationLimits } from "@/lib/internships/generation/limits";
+import { pakkaMessage } from "@/lib/internships/pakka-terms";
 
 export const instant = false;
 
@@ -22,7 +24,7 @@ const errors: Record<string, string> = {
   invalid: "Some form values are invalid. Review the marked fields and try again.",
   confirm: "Review the complete terms and confirm them before submitting.",
   terms: "Review the required fields before publishing. Your draft was saved.",
-  pakka: "Pakka Terms blocked this posting. Remove any applicant fee or deposit, then save again.",
+  pakka: "Review the Pakka Terms and edit the draft before publishing.",
   unverified: "Your organization must be verified by Kasauti before it can publish an internship.",
   save: "The draft could not be saved. Check your connection and try again.",
   publish: "The posting could not be published. Review the entered terms and retry.",
@@ -45,6 +47,7 @@ const fieldErrors = new Map(Object.entries({
   paidStatus: "Choose paid or unpaid.",
   guaranteedStipendPaise: "Enter a valid stipend amount greater than zero for a paid role.",
   stipendBasis: "Choose whether the stipend is per month, per hour, or for the whole internship.",
+  stipendFrequency: "Choose when the stipend will be paid.",
   ppo: "Choose whether a PPO is available.",
   ppoConditions: "Describe the criteria for receiving a PPO.",
 }));
@@ -85,15 +88,18 @@ export default async function PostInternshipPage({ searchParams }: {
     internshipId ? s.from("internship_drafts").select("content").eq("internship_id", internshipId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const content = (draftContent?.content ?? null) as Record<string, unknown> | null;
-  const initial = asFormValues(content);
+  const initial = content ? asFormValues(content) : undefined;
+  const { minChars, maxChars, recordingSeconds } = internshipGenerationLimits();
+  const errorMessage = query.error === "pakka" ? pakkaMessage(query.code) ?? errors.pakka : errors[query.error ?? ""];
 
   return <DashboardShell name={profile.full_name} role="Employer" activeHref="/employer/post-internship">
     <PageHeading title={internshipId ? "Continue your draft" : "Post an internship"} description="Describe the real work, review the generated details, and publish clear terms for students." action={<Link href="/employer/internships" className="text-sm font-semibold text-emerald-800">My internships →</Link>} />
     {query.saved && <p role="status" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">Draft saved. You can return and finish it any time.</p>}
     {query.error && <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
-      <p>{errors[query.error] ?? "The request could not be completed."}{query.code && <span className="ml-2 font-mono text-xs">Reference: {query.code}</span>}</p>
+      <p>{errorMessage ?? "The request could not be completed."}</p>
       {issues.length > 0 && <ul className="mt-2 list-disc pl-5">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
     </div>}
-    <InternshipEditor catalog={catalog} initial={initial} internshipId={internshipId} verified={organization.verification_status === "verified"} />
+    <InternshipEditor catalog={catalog} initial={initial} internshipId={internshipId} verified={organization.verification_status === "verified"}
+      inputLimits={{ minChars, maxChars, recordingSeconds }} />
   </DashboardShell>;
 }

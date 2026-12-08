@@ -28,6 +28,14 @@ The table is a policy intent summary. Verify exact policies and grants in the mi
 - Service-role requests must never be made from a browser or Client Component.
 - Candidate and shortlist projections use opening-scoped opaque IDs. A shortlist addition stays private. The invitation inbox shows only sent invitations to their recipients. Responding to an invitation never grants contact consent or reserves a seat.
 
+## Internship generation
+
+The hosted database keeps separate rolling counters for request admission and upstream attempts. Server attempts reserve a slot before Gemini runs. A failure to contact the quota store leaves manual posting available. The application does not send organization documents or private student data to Gemini.
+
+Guardrail decisions use the administrator-only append-only audit log. Events contain actor and organization IDs, reason and decision codes, model, elapsed time, correlation ID and token counts when available. They follow the project's security audit retention policy. The quota table is operational data only. Reservations older than 24 hours are pruned for each active account at its next request. An administrator can periodically remove stale rows for dormant accounts with `delete from private.internship_ai_usage where used_at < now() - interval '2 days';`.
+
+Gemini's output cannot publish internships. Both manual and AI-assisted postings pass the same server-side Pakka Terms validation before the service-only RPC checks authorization and versions the confirmed terms. Deterministic multilingual rules and quoted evidence checks reduce misuse and invented factual commitments. Ambiguous language and novel manipulation attempts still require employer review or moderation.
+
 ## Verification limits
 
 The migration and pgTAP test files are local artifacts until applied and run against a disposable local Supabase database. A passing application unit test does not show that RLS behaves correctly. Hosted policy state, backups, Auth settings, Storage policies, Vercel secrets, and live deployment have not been verified by this Phase 1 implementation.

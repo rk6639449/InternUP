@@ -1,35 +1,40 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { publishInternshipAction, saveInternshipDraftAction } from "@/app/actions";
 import { SkillSelector } from "@/components/skill-selector";
 import { ActionButton } from "@/components/action-button";
 import { Icon, Notice } from "@/components/ui";
 import type { SkillCatalog } from "@/lib/skills/catalog";
+import type { generateInternship } from "@/lib/internships/generation/generate";
+
+type GenerationResult = Awaited<ReturnType<typeof generateInternship>>["result"];
+type Generated = Extract<GenerationResult, { ok: true }>["data"];
 
 type SpeechResult = { isFinal: boolean; 0: { transcript: string } };
 type Recognition = {
   lang: string; continuous: boolean; interimResults: boolean;
   onresult: ((event: { resultIndex: number; results: ArrayLike<SpeechResult> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null;
-  start(): void; stop(): void;
+  start(): void; stop(): void; abort(): void;
 };
 
 const empty = {
   title:"",description:"",responsibilities:"",learningObjectives:"",industry:"",workMode:"",district:"",city:"",
   joiningDate:"",durationWeeks:"",hoursPerWeek:"",
-  paidStatus:"",stipendRupees:"",stipendBasis:"",ppo:"not_available",ppoConditions:"",requiredSkills:"",trainableSkills:"",availablePositions:"",shortlistQuota:"10",additionalNotes:"",
+  paidStatus:"",stipendRupees:"",stipendBasis:"",stipendFrequency:"",ppo:"",ppoConditions:"",requiredSkills:"",trainableSkills:"",availablePositions:"",shortlistQuota:"10",additionalNotes:"",
 };
 
 function savedIds(value: string | undefined) {
   return [...new Set((value ?? "").split(/[\r\n,]+/).filter(Boolean))];
 }
 
-export function InternshipEditor({ catalog, initial, internshipId, verified }: {
+export function InternshipEditor({ catalog, initial, internshipId, verified, inputLimits }: {
   catalog: SkillCatalog | null;
   initial?: Record<string, string>;
   internshipId?: string;
   verified: boolean;
+  inputLimits: { minChars: number; maxChars: number; recordingSeconds: number };
 }) {
   const [values,setValues]=useState<Record<string,string>>({...empty,...(initial??{} as Record<string,string>) } as Record<string,string>);
   const [confirmedTerms,setConfirmedTerms]=useState(false);
@@ -41,38 +46,131 @@ export function InternshipEditor({ catalog, initial, internshipId, verified }: {
   const [transcript,setTranscript]=useState("");const [language,setLanguage]=useState("en-IN");const [listening,setListening]=useState(false);const [micError,setMicError]=useState("");const [aiError,setAiError]=useState("");const [generating,setGenerating]=useState(false);
   const [missing,setMissing]=useState<string[]>(String(values.pakkaMissing||"").split(/[\r\n]+/).filter(Boolean));const [ambiguous,setAmbiguous]=useState<string[]>(String(values.pakkaAmbiguities||"").split(/[\r\n]+/).filter(Boolean));const [safety,setSafety]=useState<string[]>(String(values.pakkaWarnings||"").split(/[\r\n]+/).filter(Boolean));const [extracted,setExtracted]=useState<string[]>([]);const [suggestedLearning,setSuggestedLearning]=useState<string[]>([]);const [selectedRequired,setSelectedRequired]=useState<string[]>(String(values.requiredSkills||"").split(/[\r\n,]+/).filter(Boolean));const [selectedTrainable,setSelectedTrainable]=useState<string[]>(String(values.trainableSkills||"").split(/[\r\n,]+/).filter(Boolean));
   const recognition=useRef<Recognition|null>(null);
-  function update(key:string,value:string){setConfirmedTerms(false);setValues((current)=>({...current,[key]:value}));}
+  const micTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const generationPending = useRef(false);
+  const [interim, setInterim] = useState("");
+  useEffect(() => () => {
+    if (micTimer.current) clearTimeout(micTimer.current);
+    recognition.current?.abort();
+  }, []);
+  function update(key:string,value:string) {
+    setConfirmedTerms(false);
+    setValues((current) => ({
+      ...current, [key]: value,
+      ...(key === "paidStatus" && value !== "paid" ? { stipendRupees: "", stipendBasis: "", stipendFrequency: "" } : {}),
+      ...(key === "ppo" && value === "not_available" ? { ppoConditions: "" } : {}),
+    }));
+  }
   function selectionChange(set: (ids: string[]) => void) {
     return (ids: string[]) => {
       setConfirmedTerms(false);
       set(ids);
     };
   }
+  function endListening() {
+    if (micTimer.current) clearTimeout(micTimer.current);
+    micTimer.current = null;
+    recognition.current = null;
+    setListening(false);
+    setInterim("");
+  }
   function startMic(){
+    if (recognition.current) return;
     setMicError("");
     const speechWindow=window as Window & {SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition};
     const Speech=speechWindow.SpeechRecognition??speechWindow.webkitSpeechRecognition;
     if(!Speech){setMicError("Speech recognition is unavailable in this browser. You can still type in the description box.");return;}
-    try{const engine=new Speech();engine.lang=language;engine.continuous=true;engine.interimResults=true;engine.onresult=(event)=>{let finalText="";let partial="";for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i][0]?.transcript??"";if(event.results[i].isFinal)finalText+=part;else partial+=part;}if(finalText)setTranscript((current)=>current?`${current.trim()} ${finalText.trim()}`:finalText.trim());if(partial)update("_interim",partial);};engine.onerror=(event)=>{setListening(false);setMicError(event.error==="not-allowed"?"Microphone permission was denied. Allow it in your browser or type instead.":`Microphone recognition failed (${event.error}). You can type instead.`);};engine.onend=()=>setListening(false);recognition.current=engine;engine.start();setListening(true);}catch{setMicError("The microphone could not start. You can type instead.");}
+    try {
+      const engine = new Speech();
+      engine.lang = language;
+      engine.continuous = true;
+      engine.interimResults = true;
+      engine.onresult = (event) => {
+        const final: string[] = [];
+        const partial: string[] = [];
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          (result.isFinal ? final : partial).push(result[0]?.transcript ?? "");
+        }
+        if (final.length) setTranscript((current) => [current.trim(), ...final.map((part) => part.trim())]
+          .filter(Boolean).join(" ").slice(0, inputLimits.maxChars));
+        setInterim(partial.join(" ").trim());
+      };
+      engine.onerror = (event) => {
+        if (recognition.current !== engine) return;
+        endListening();
+        setMicError(event.error === "not-allowed" ? "Microphone permission was denied. Allow it in your browser or type instead." : "Speech recognition stopped. You can continue by typing.");
+      };
+      engine.onend = () => { if (recognition.current === engine) endListening(); };
+      recognition.current = engine;
+      engine.start();
+      setListening(true);
+      micTimer.current = setTimeout(() => {
+        setMicError("Recording limit reached. Review or edit the transcript.");
+        stopMic();
+      }, inputLimits.recordingSeconds * 1000);
+    } catch {
+      endListening();
+      setMicError("The microphone could not start. You can type instead.");
+    }
   }
-  function stopMic(){recognition.current?.stop();setListening(false);}
-  async function generate(){const text=transcript.trim()||values.description?.trim();if(!text){setAiError("Describe the role first, using text or your microphone.");return;}setGenerating(true);setAiError("");try{const response=await fetch("/api/ai/internship/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({description:text,language})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Generation failed.");
-     setValues((v)=>({...v,title:data.title??v.title,description:data.description??v.description,responsibilities:(data.responsibilities??[]).join("\n"),learningObjectives:[...(data.learningObjectives??[]),...(data.suggestedLearningObjectives??[])].join("\n"),industry:data.industry??v.industry,workMode:data.workMode??v.workMode,district:data.district??v.district,city:data.city??v.city,availablePositions:data.availablePositions??v.availablePositions,joiningDate:data.joiningDate??v.joiningDate,durationWeeks:data.durationWeeks??"",hoursPerWeek:data.hoursPerWeek??"",paidStatus:data.paidStatus??"",stipendRupees:data.stipendRupees??"",stipendBasis:data.stipendBasis??"",ppo:data.ppo??"not_available",ppoConditions:data.ppoConditions??""}));
-    const activeSkillIds = new Set(catalog?.skills.map((skill) => skill.id));
-    const activeCategoryIds = new Set(catalog?.categories.map((category) => category.id));
-    const required = (data.requiredSkillIds as string[]).filter((id) => activeSkillIds.has(id));
-    setSelectedRequired((current) => [...new Set([...current, ...required.filter((id) => !selectedTrainable.includes(id))])].slice(0, 100));
-    setSelectedCategories((current) => [...new Set([...current, ...(data.suggestedCategoryIds as string[]).filter((id) => activeCategoryIds.has(id))])]);
-    setSuggestedSkills((data.suggestedSkillIds as string[]).filter((id) => activeSkillIds.has(id)));
-    setUnmatchedSkills(data.unmatchedSkillNames);
-    setAiDraft(true);
-    setConfirmedTerms(false);
-    setMissing(data.missingInformation ?? []);
-    setAmbiguous(data.ambiguousInformation ?? []);
-    setSafety(data.safetyWarnings ?? []);
-    setExtracted(data.extractedFacts ?? []);
-    setSuggestedLearning(data.suggestedLearningObjectives ?? []);
-  }catch(error){setAiError(error instanceof Error?error.message:"AI is unavailable. Continue with manual entry.");}finally{setGenerating(false);}}
+  function stopMic() {
+    if (micTimer.current) clearTimeout(micTimer.current);
+    micTimer.current = null;
+    recognition.current?.stop();
+  }
+  async function generate() {
+    if (generationPending.current || listening) return;
+    const text = transcript.trim();
+    if ([...text].length < inputLimits.minChars) {
+      setAiError("Add a short description of the internship before generating.");
+      return;
+    }
+    generationPending.current = true;
+    setGenerating(true);
+    setAiError("");
+    try {
+      const response = await fetch("/api/ai/internship/generate", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ description: text, language }),
+      });
+      if (!response.ok) {
+        const failure = await response.json().catch(() => null) as { error?: string } | null;
+        setAiError(failure?.error ?? "Internship generation is temporarily unavailable. You can continue with manual posting.");
+        return;
+      }
+      const data = await response.json() as Generated;
+      setValues((current) => ({
+        ...current, title: data.title ?? "", description: data.description ?? "",
+        responsibilities: data.responsibilities.join("\n"),
+        learningObjectives: [...data.learningObjectives, ...data.suggestedLearningObjectives].join("\n"),
+        industry: data.industry ?? "", workMode: data.workMode ?? "", district: data.district ?? "", city: data.city ?? "",
+        availablePositions: String(data.availablePositions ?? ""), joiningDate: data.joiningDate ?? "",
+        durationWeeks: String(data.durationWeeks ?? ""), hoursPerWeek: String(data.hoursPerWeek ?? ""),
+        paidStatus: data.paidStatus ?? "", stipendRupees: String(data.stipendRupees ?? ""),
+        stipendBasis: data.stipendBasis ?? "", stipendFrequency: data.stipendFrequency ?? "",
+        ppo: data.ppo ?? "", ppoConditions: data.ppoConditions ?? "",
+      }));
+      const activeSkillIds = new Set(catalog?.skills.map((skill) => skill.id));
+      const activeCategoryIds = new Set(catalog?.categories.map((category) => category.id));
+      const required = data.requiredSkillIds.filter((id) => activeSkillIds.has(id));
+      setSelectedRequired((current) => [...new Set([...current, ...required.filter((id) => !selectedTrainable.includes(id))])].slice(0, 100));
+      setSelectedCategories((current) => [...new Set([...current, ...data.suggestedCategoryIds.filter((id) => activeCategoryIds.has(id))])]);
+      setSuggestedSkills(data.suggestedSkillIds.filter((id) => activeSkillIds.has(id)));
+      setUnmatchedSkills(data.unmatchedSkillNames);
+      setAiDraft(true);
+      setConfirmedTerms(false);
+      setMissing(data.missingInformation);
+      setAmbiguous(data.ambiguousInformation);
+      setSafety(data.safetyWarnings);
+      setExtracted(data.extractedFacts);
+      setSuggestedLearning(data.suggestedLearningObjectives);
+    } catch {
+      setAiError("Internship generation is temporarily unavailable. You can continue with manual posting.");
+    } finally {
+      generationPending.current = false;
+      setGenerating(false);
+    }
+  }
   const field = (key: string, label: string, type = "text", required = false) => <label className="field-label">
     <span>{label}{required && <span aria-hidden="true" className="ml-1 text-rose-700">*</span>}</span>
     <input name={key} type={type} required={required} value={values[key] ?? ""} onChange={(event) => update(key, event.target.value)} className="field-control" />
@@ -94,7 +192,7 @@ export function InternshipEditor({ catalog, initial, internshipId, verified }: {
       <h2 className="text-lg font-semibold">Start your draft</h2>
       <div role="group" aria-label="Draft input method" className="mt-3 flex flex-wrap gap-1.5">
         {([ ["text", "Type", "text"], ["voice", "Voice", "mic"], ["manual", "Manual", "list"] ] as const).map(([mode, label, icon]) =>
-          <button type="button" key={mode} aria-pressed={inputMode === mode} onClick={() => {
+          <button type="button" key={mode} disabled={generating} aria-pressed={inputMode === mode} onClick={() => {
             if (listening && mode !== "voice") stopMic();
             setInputMode(mode);
           }} className={`button ${inputMode === mode ? "button-primary" : "button-secondary"}`}><Icon name={icon} size={16} />{label}</button>)}
@@ -103,17 +201,17 @@ export function InternshipEditor({ catalog, initial, internshipId, verified }: {
         <div className="flex flex-wrap items-end gap-3">
           <label className="field-label w-full sm:w-48">Language<select value={language} onChange={(event) => setLanguage(event.target.value)} className="field-control" disabled={listening}>
             <option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="hi-Latn">Hinglish</option></select></label>
-          {inputMode === "voice" && <button type="button" onClick={listening ? stopMic : startMic} className={`button ${listening ? "button-danger" : "button-secondary"}`}>
+          {inputMode === "voice" && <button type="button" disabled={generating} onClick={listening ? stopMic : startMic} className={`button ${listening ? "button-danger" : "button-secondary"}`}>
             <Icon name="mic" size={17} />{listening ? "Stop listening" : "Start speaking"}
           </button>}
         </div>
-        {inputMode === "voice" && <p role="status" className="text-sm text-muted">{listening ? "Listening…" : "You can edit the transcript before generating. Audio isn’t stored."}</p>}
+        {inputMode === "voice" && <p role="status" className="text-sm text-muted">{listening ? interim || "Listening…" : "You can edit the transcript before generating. Audio isn’t stored."}</p>}
         {micError && inputMode === "voice" && <Notice tone="warning">{micError}</Notice>}
         <label className="field-label">{inputMode === "voice" ? "Editable transcript" : "Describe the work"}
-          <textarea id="internshipTranscript" value={transcript} onChange={(event) => setTranscript(event.target.value)} rows={4}
+          <textarea id="internshipTranscript" value={transcript} onChange={(event) => setTranscript(event.target.value)} rows={4} maxLength={inputLimits.maxChars}
             placeholder="Include the work, location, schedule, and stipend." className="field-control" /></label>
         <div className="flex flex-wrap items-center gap-2.5">
-          <button type="button" onClick={generate} disabled={generating} className="button button-primary">{generating ? "Generating draft…" : "Generate draft"}</button>
+          <button type="button" onClick={generate} disabled={generating || listening} className="button button-primary">{generating ? "Generating draft…" : "Generate draft"}</button>
           {transcript && <button type="button" onClick={() => setTranscript("")} className="button button-quiet">Clear description</button>}
         </div>
         {aiError && <Notice tone="error">{aiError}</Notice>}
@@ -164,12 +262,22 @@ export function InternshipEditor({ catalog, initial, internshipId, verified }: {
         </p>}
       </section>
       <section className="panel p-4 sm:p-5"><div className="mb-5"><h2 className="mt-1 text-xl font-semibold">Fixed schedule</h2><p className="mt-1 text-sm text-slate-500">End date and total hours are calculated automatically. The joining date counts as day one.</p></div><div className="grid gap-4 sm:grid-cols-2">{field("joiningDate","Joining date","date",true)}{field("durationWeeks","Duration (weeks)","number",true)}{field("hoursPerWeek","Weekly working hours","number",true)}</div></section>
-      <section className="panel p-4 sm:p-5"><div className="mb-5"><h2 className="mt-1 text-xl font-semibold">Stipend and opportunity terms</h2></div><div className="grid gap-4 sm:grid-cols-2">{select("paidStatus","Payment status",["paid","unpaid"],true)}{field("stipendRupees","Guaranteed stipend (₹)","number",values.paidStatus==="paid")}{select("stipendBasis","Stipend basis",["month","total","hour"],values.paidStatus==="paid")}<p className="text-sm text-slate-500 sm:col-span-2">Paid internships use a monthly payout unless another timing is clearly stated in the description.</p>{select("ppo","PPO availability",["available","not_available","case_by_case"],true)}<div className="sm:col-span-2">{listField("ppoConditions","PPO conditions (required when PPO is available)",values.ppo==="available")}</div><div className="sm:col-span-2">{field("additionalNotes","Other terms or notes")}</div></div></section>
+      <section className="panel p-4 sm:p-5"><div className="mb-5"><h2 className="mt-1 text-xl font-semibold">Stipend and opportunity terms</h2></div><div className="grid gap-4 sm:grid-cols-2">
+        {select("paidStatus","Payment status",["paid","unpaid"],true)}
+        {values.paidStatus === "paid" && <>
+          {field("stipendRupees", "Guaranteed stipend (₹)", "number", true)}
+          {select("stipendBasis", "Stipend basis", ["month", "total", "hour"], true)}
+          {select("stipendFrequency", "When the stipend is paid", ["weekly", "monthly", "one_time", "end_of_internship"], true)}
+        </>}
+        {select("ppo","PPO availability",["available","not_available","case_by_case"],true)}
+        <div className="sm:col-span-2">{listField("ppoConditions","PPO conditions",["available", "case_by_case"].includes(values.ppo))}</div>
+        <div className="sm:col-span-2">{field("additionalNotes","Other terms or notes")}</div>
+      </div></section>
       <section className="panel p-4 sm:p-5"><div className="mb-5"><h2 className="mt-1 text-xl font-semibold">Where will the work happen?</h2></div><div className="grid gap-4 sm:grid-cols-2">{select("workMode","Work mode",["remote","hybrid","onsite"],true)}{field("district","District","text",values.workMode!=="remote")}{field("city","City")}</div>{!verified&&<p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">Your organization is still pending verification. You can save this draft now; publishing unlocks after admin approval.</p>}{!verified&&ambiguous.length>0&&<p className="mt-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-950">This draft will go to the admin review queue after Pakka Terms checks.</p>}
         <label className="mt-5 flex min-h-11 items-start gap-3 rounded-lg bg-surface-quiet p-4 text-sm"><input type="checkbox" checked={confirmedTerms} onChange={(event) => setConfirmedTerms(event.target.checked)} className="mt-0.5 size-4" /><span>I confirm the role details, skills, and terms are accurate.</span></label>
         <div className="mt-4 flex flex-wrap gap-2.5">
           <ActionButton formNoValidate disabled={generating || (aiDraft && !confirmedTerms)} variant="secondary" pendingLabel="Saving…">Save draft</ActionButton>
-          <ActionButton formAction={publishInternshipAction} disabled={generating || !verified || !confirmedTerms} pendingLabel="Submitting…">{ambiguous.length > 0 || safety.length > 0 ? "Submit for review" : "Review and publish"}</ActionButton>
+          <ActionButton formAction={publishInternshipAction} disabled={generating || !verified || !confirmedTerms} pendingLabel="Submitting…">{safety.length > 0 ? "Submit for review" : "Review and publish"}</ActionButton>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-muted">{aiDraft && !confirmedTerms ? "Confirm the draft above before saving. " : ""}Fields marked * are required to publish. Mark unpaid roles explicitly. Applicant fees and deposits are prohibited.</p>
       </section>

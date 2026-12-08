@@ -22,6 +22,7 @@ export const internshipDraftFormSchema = z.object({
   joiningDate: z.string().optional().default(""), durationWeeks: maybeInteger(104), hoursPerWeek: maybeInteger(168),
   paidStatus: z.enum(["paid", "unpaid"]).optional(), stipendRupees: maybeSafeMoney,
   stipendBasis: z.enum(["month", "total", "hour"]).optional(),
+  stipendFrequency: z.enum(["weekly", "monthly", "one_time", "end_of_internship"]).optional(),
   ppo: z.enum(["available", "not_available", "case_by_case"]).optional(), ppoConditions: optionalLine,
   industry: optionalLine, additionalNotes: z.string().trim().max(4000).optional().default(""), availablePositions: maybePositions,
   shortlistQuota: z.preprocess((value) => Number(value ?? 10), z.number().int().min(1).max(500)),

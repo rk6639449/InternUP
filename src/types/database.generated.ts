@@ -2526,9 +2526,23 @@ export type Database = {
         Args: { p_internship_id: string; p_terms: Json }
         Returns: string
       }
+      publish_reviewed_internship: {
+        Args: { p_actor: string; p_internship_id: string; p_terms: Json }
+        Returns: string
+      }
       register_employer_user: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      reserve_internship_ai_usage: {
+        Args: {
+          p_actor: string
+          p_employer: string
+          p_kind: string
+          p_per_day: number
+          p_per_minute: number
+        }
+        Returns: number
       }
       respond_to_internship_invitation: {
         Args: { p_decision: string; p_invitation: string }

@@ -3,11 +3,17 @@ import type { SkillCatalog } from "./catalog";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
-export async function loadSkillCatalog(client: Client): Promise<SkillCatalog | null> {
+export async function loadSkillCatalog(client: Client, signal?: AbortSignal): Promise<SkillCatalog | null> {
+  const categoryQuery = client.from("skill_categories").select("id,slug,name").eq("is_active", true).order("display_order").order("name");
+  const skillQuery = client.from("skills").select("id,category_id,name").eq("is_active", true).order("name");
+  const aliasQuery = client.from("skill_aliases").select("skill_id,alias_text").order("alias_text");
+  if (signal) {
+    categoryQuery.abortSignal(signal);
+    skillQuery.abortSignal(signal);
+    aliasQuery.abortSignal(signal);
+  }
   const [categories, skills, aliases] = await Promise.all([
-    client.from("skill_categories").select("id,slug,name").eq("is_active", true).order("display_order").order("name"),
-    client.from("skills").select("id,category_id,name").eq("is_active", true).order("name"),
-    client.from("skill_aliases").select("skill_id,alias_text").order("alias_text"),
+    categoryQuery, skillQuery, aliasQuery,
   ]);
   if (categories.error || skills.error || aliases.error) {
     console.error("Skill catalog load failed", {
