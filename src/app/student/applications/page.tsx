@@ -128,6 +128,7 @@ function InvitationCard({ invitation }: { invitation: StudentInvitation }) {
       {invitation.responded_at && ` · Updated ${date.format(new Date(invitation.responded_at))}`}</p>
     <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-3">
       <div><dt className="text-slate-600">Joining date</dt><dd className="font-semibold">{invitation.joining_date ?? "Unavailable"}</dd></div>
+      <div><dt className="text-slate-600">End date (exclusive)</dt><dd className="font-semibold">{invitation.end_date ?? "Unavailable"}</dd></div>
       <div><dt className="text-slate-600">Duration</dt><dd className="font-semibold">{invitation.weeks ? `${invitation.weeks} weeks` : "Unavailable"}</dd></div>
       <div><dt className="text-slate-600">Working hours</dt><dd className="font-semibold">{invitation.weekly_hours ? `${invitation.weekly_hours} hrs/week` : "Unavailable"}</dd></div>
       <div><dt className="text-slate-600">Stipend</dt><dd className="font-semibold">{stipend}</dd></div>
