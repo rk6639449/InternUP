@@ -10,7 +10,7 @@ const nav = [
   { label: "Overview", href: "/employer/dashboard", icon: "⌂" },
   { label: "Post Internship", href: "/employer/post-internship", icon: "＋" },
   { label: "My Internships", href: "/employer/internships", icon: "▤" },
-  { label: "Candidate Shortlists", href: "/employer/shortlists", icon: "◎" },
+  { label: "Candidate Recommendations", href: "/employer/shortlists", icon: "◎" },
   { label: "Offers", href: "/employer/offers", icon: "✉" },
   { label: "Organization Profile", href: "/employer/organization", icon: "◉" },
   { label: "Settings", href: "/employer/settings", icon: "⚙" },

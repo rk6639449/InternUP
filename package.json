@@ -11,6 +11,8 @@
     "test": "vitest run",
     "seed:local": "node --env-file=.env.local scripts/seed-local.mjs --allow-local-seed",
     "seed:internships": "node --env-file=.env.local scripts/seed-demo-internships.mjs",
+    "seed:matching-students": "node --env-file=.env.local scripts/seed-matching-students.mjs",
+    "seed:assessments": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-transform-types --env-file=.env.local scripts/seed-assessments.mjs",
     "admin:provision": "node --env-file=.env.local scripts/provision-platform-admin.mjs"
   },
   "dependencies": {

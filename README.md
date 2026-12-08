@@ -33,6 +33,12 @@ Use Node.js 24 and the server credentials in `.env.local`. Preview the seed with
 After reviewing the plan, replace `--dry-run` with `--confirm-hosted-demo-seed` to publish the demo openings to InternUP.
 Re-running preserves existing published terms and dates.
 
+## Matching demo
+
+Open `/student/matches` as a student or `/employer/shortlists` as an employer with a published opening. The employer view needs the server-only `SUPABASE_SERVICE_ROLE_KEY`. Both views calculate matches on demand.
+
+Preview the synthetic student fixtures with `npm run seed:matching-students -- --project-ref=amocaeukstntldqamvrd --dry-run`. Use `--confirm-hosted-matching-seed` to create them. Completed fixtures are preserved on reruns.
+
 ## Checks
 
 - `npm run lint`

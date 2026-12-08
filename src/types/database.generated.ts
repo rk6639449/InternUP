@@ -220,27 +220,52 @@ export type Database = {
       assessment_submissions: {
         Row: {
           answer_text: string
+          evaluation_started_at: string | null
+          evaluation_status: string
+          graded_at: string | null
+          grading: Json | null
           id: string
+          skill_id: string | null
+          started_at: string
           student_profile_id: string
-          submitted_at: string
+          submitted_at: string | null
           task_version_id: string
         }
         ComputedFields: never
         Insert: {
           answer_text: string
+          evaluation_started_at?: string | null
+          evaluation_status?: string
+          graded_at?: string | null
+          grading?: Json | null
           id?: string
+          skill_id?: string | null
+          started_at?: string
           student_profile_id: string
-          submitted_at?: string
+          submitted_at?: string | null
           task_version_id: string
         }
         Update: {
           answer_text?: string
+          evaluation_started_at?: string | null
+          evaluation_status?: string
+          graded_at?: string | null
+          grading?: Json | null
           id?: string
+          skill_id?: string | null
+          started_at?: string
           student_profile_id?: string
-          submitted_at?: string
+          submitted_at?: string | null
           task_version_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "assessment_submissions_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "assessment_submissions_student_profile_id_fkey"
             columns: ["student_profile_id"]
@@ -344,7 +369,11 @@ export type Database = {
           category_id: string
           created_at: string
           current_version_id: string | null
+          generated_by: string | null
+          generation_token: string | null
           id: string
+          language: string | null
+          skill_id: string | null
           status: Database["public"]["Enums"]["assessment_task_status"]
           updated_at: string
         }
@@ -353,7 +382,11 @@ export type Database = {
           category_id: string
           created_at?: string
           current_version_id?: string | null
+          generated_by?: string | null
+          generation_token?: string | null
           id?: string
+          language?: string | null
+          skill_id?: string | null
           status?: Database["public"]["Enums"]["assessment_task_status"]
           updated_at?: string
         }
@@ -361,7 +394,11 @@ export type Database = {
           category_id?: string
           created_at?: string
           current_version_id?: string | null
+          generated_by?: string | null
+          generation_token?: string | null
           id?: string
+          language?: string | null
+          skill_id?: string | null
           status?: Database["public"]["Enums"]["assessment_task_status"]
           updated_at?: string
         }
@@ -379,6 +416,20 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "assessment_task_versions"
             referencedColumns: ["task_id", "id"]
+          },
+          {
+            foreignKeyName: "assessment_tasks_generated_by_fkey"
+            columns: ["generated_by"]
+            isOneToOne: false
+            referencedRelation: "student_profiles"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "assessment_tasks_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1571,6 +1622,10 @@ export type Database = {
           exposed_at: string | null
           id: string
           internship_id: string
+          invitation_responded_at: string | null
+          invitation_response: string | null
+          invitation_sent_at: string | null
+          invitation_terms_version_id: string | null
           match_result_id: string | null
           position: number
           pseudonymous_code: string
@@ -1583,6 +1638,10 @@ export type Database = {
           exposed_at?: string | null
           id?: string
           internship_id: string
+          invitation_responded_at?: string | null
+          invitation_response?: string | null
+          invitation_sent_at?: string | null
+          invitation_terms_version_id?: string | null
           match_result_id?: string | null
           position: number
           pseudonymous_code: string
@@ -1594,6 +1653,10 @@ export type Database = {
           exposed_at?: string | null
           id?: string
           internship_id?: string
+          invitation_responded_at?: string | null
+          invitation_response?: string | null
+          invitation_sent_at?: string | null
+          invitation_terms_version_id?: string | null
           match_result_id?: string | null
           position?: number
           pseudonymous_code?: string
@@ -1621,6 +1684,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "student_profiles"
             referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "shortlist_invitation_terms_fk"
+            columns: ["internship_id", "invitation_terms_version_id"]
+            isOneToOne: false
+            referencedRelation: "internship_terms_versions"
+            referencedColumns: ["internship_id", "id"]
           },
         ]
       }
@@ -2075,7 +2145,7 @@ export type Database = {
       student_profiles: {
         Row: {
           academic_program_id: string | null
-          academic_year: number
+          academic_year: number | null
           college_id: string | null
           created_at: string
           enrollment_status: Database["public"]["Enums"]["enrollment_verification_status"]
@@ -2090,7 +2160,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           academic_program_id?: string | null
-          academic_year: number
+          academic_year?: number | null
           college_id?: string | null
           created_at?: string
           enrollment_status?: Database["public"]["Enums"]["enrollment_verification_status"]
@@ -2104,7 +2174,7 @@ export type Database = {
         }
         Update: {
           academic_program_id?: string | null
-          academic_year?: number
+          academic_year?: number | null
           college_id?: string | null
           created_at?: string
           enrollment_status?: Database["public"]["Enums"]["enrollment_verification_status"]
@@ -2317,6 +2387,10 @@ export type Database = {
         Args: { p_internship_id: string; p_reason?: string; p_status: string }
         Returns: undefined
       }
+      claim_skill_assessment_evaluation: {
+        Args: { p_attempt: string; p_student: string }
+        Returns: string
+      }
       complete_employer_onboarding: {
         Args: {
           district: string
@@ -2326,6 +2400,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      complete_skill_assessment: {
+        Args: {
+          p_attempt: string
+          p_claim: string
+          p_grading: Json
+          p_model: string
+          p_quotes: string[]
+          p_score: number
+          p_student: string
+        }
+        Returns: boolean
+      }
       consume_internship_ai_quota: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -2333,6 +2419,16 @@ export type Database = {
       employer_change_internship_status: {
         Args: { p_internship_id: string; p_status: string }
         Returns: undefined
+      }
+      employer_private_shortlist: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          candidate_code: string
+          internship_id: string
+          rank_position: number
+          state: string
+          title: string
+        }[]
       }
       employer_submit_verification: {
         Args: {
@@ -2342,12 +2438,42 @@ export type Database = {
         }
         Returns: string
       }
+      fixed_match_candidates: {
+        Args: {
+          p_internship: string
+          p_terms_version: string
+          p_viewer: string
+        }
+        Returns: Json[]
+      }
+      fixed_match_my_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      fixed_match_openings: {
+        Args: Record<PropertyKey, never>
+        Returns: Json[]
+      }
+      manage_private_shortlist: {
+        Args: {
+          p_candidate: string
+          p_employer: string
+          p_internship: string
+          p_operation: string
+          p_terms_version: string
+        }
+        Returns: undefined
+      }
       publish_internship_draft: {
         Args: { p_internship_id: string; p_terms: Json }
         Returns: string
       }
       register_employer_user: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      respond_to_internship_invitation: {
+        Args: { p_decision: string; p_invitation: string }
         Returns: undefined
       }
       save_internship_draft: {
@@ -2362,6 +2488,37 @@ export type Database = {
       save_student_taxonomy: {
         Args: { p_category_ids: string[]; p_skill_ids: string[] }
         Returns: undefined
+      }
+      start_skill_assessment: {
+        Args: {
+          p_cooldown_hours: number
+          p_language: string
+          p_skill: string
+          p_student: string
+        }
+        Returns: Json
+      }
+      store_skill_assessment: {
+        Args: {
+          p_language: string
+          p_quiz: Json
+          p_skill: string
+          p_token: string
+        }
+        Returns: string
+      }
+      student_invitation_inbox: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          can_accept: boolean
+          employer_name: string
+          id: string
+          is_demo: boolean
+          joining_date: string
+          sent_at: string
+          state: string
+          title: string
+        }[]
       }
     }
     Enums: {

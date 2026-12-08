@@ -12,7 +12,7 @@ export const studentProfileInputSchema = z.object({
   universityId: z.uuid().nullable().optional(),
   collegeId: z.uuid().nullable().optional(),
   academicProgramId: z.uuid().nullable().optional(),
-  academicYear: z.number().int().min(2).max(8),
+  academicYear: z.number().int().min(1).max(8),
   semester: z.number().int().min(1).max(16).nullable().optional(),
   homeDistrict: z.string().trim().max(100).nullable().optional(),
 }).strict();

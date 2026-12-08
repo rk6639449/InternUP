@@ -6,13 +6,15 @@ import { redirect } from "next/navigation";
 import { studentOnboardingAction } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";
 import { InstitutionSelects } from "./institution-selects";
+import { MatchingSettingsFields } from "@/components/matching-settings-fields";
+import { loadMatchingSettings } from "@/features/matching/settings";
 import { StudentTaxonomyFields } from "@/components/student-taxonomy-fields";
 import { loadStudentTaxonomy } from "@/lib/skills/server";
 
 export default function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; code?: string }>;
+  searchParams: Promise<{ error?: string; code?: string; window?: string }>;
 }) {
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
@@ -44,7 +46,7 @@ function StudentOnboardingFormSkeleton() {
 async function StudentOnboardingForm({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; code?: string }>;
+  searchParams: Promise<{ error?: string; code?: string; window?: string }>;
 }) {
   await io();
   const q = await searchParams;
@@ -62,13 +64,13 @@ async function StudentOnboardingForm({
   if (p.role !== "student") redirect("/employer/dashboard");
   const { data: old } = await s
     .from("student_profiles")
-    .select("academic_year,semester,home_district,university_id,college_id,academic_program_id")
+    .select("academic_year,semester,home_district,university_id,college_id,academic_program_id,visibility_enabled")
     .eq("profile_id", user.id)
     .maybeSingle();
   const { data: universities } = await s.from("universities").select("id,name").eq("is_active", true).order("name");
   const { data: colleges } = await s.from("colleges").select("id,name,university_id").eq("is_active", true).order("name");
   const { data: programs } = await s.from("academic_programs").select("id,name,college_id").eq("is_active", true).order("name");
-  const taxonomy = await loadStudentTaxonomy(s, user.id);
+  const [taxonomy, settings] = await Promise.all([loadStudentTaxonomy(s, user.id), loadMatchingSettings(s, user.id, q.window)]);
 
   return (
     <>
@@ -80,7 +82,9 @@ async function StudentOnboardingForm({
               ? "Please choose a college under the selected university and a program under that college. The form now fills matching parent IDs automatically; refresh and try again."
               : q.error === "taxonomy"
                 ? "Career interests and skills could not be saved. Reload the catalog and try again."
-                : <>Your profile could not be saved at step <strong>{q.error}</strong>{q.code ? <> (database code <strong>{q.code}</strong>)</> : null}. This identifies the failed database write.</>}
+                : q.error === "matching_settings"
+                  ? "Check that the availability window has both dates and maximum weekly hours, the preferred mode is acceptable, and the preferred stipend is at least your minimum."
+                  : <>Your profile could not be saved at step <strong>{q.error}</strong>{q.code ? <> (database code <strong>{q.code}</strong>)</> : null}. This identifies the failed database write.</>}
         </p>
       )}
       {(!universities?.length || !colleges?.length || !programs?.length) && (
@@ -103,7 +107,7 @@ async function StudentOnboardingForm({
           <input
             name="academicYear"
             type="number"
-            min="2"
+            min="1"
             max="8"
             defaultValue={old?.academic_year ?? ""}
             className="mt-1 block w-full rounded border p-3"
@@ -128,70 +132,7 @@ async function StudentOnboardingForm({
             className="mt-1 block w-full rounded border p-3"
           />
         </label>
-        <label>
-          Availability start
-          <input
-            name="availableFrom"
-            type="date"
-            className="mt-1 block w-full rounded border p-3"
-          />
-        </label>
-        <label>
-          Availability end (exclusive)
-          <input
-            name="availableTo"
-            type="date"
-            className="mt-1 block w-full rounded border p-3"
-          />
-        </label>
-        <label>
-          Weekly hours
-          <input
-            name="weeklyHours"
-            type="number"
-            min="1"
-            max="168"
-            
-            className="mt-1 block w-full rounded border p-3"
-          />
-        </label>
-        <label>
-          Preferred duration (weeks)
-          <input
-            name="durationWeeks"
-            type="number"
-            min="1"
-            max="104"
-            
-            className="mt-1 block w-full rounded border p-3"
-          />
-        </label>
-        <label>
-          Minimum stipend (INR/month)
-          <input
-            name="minimumStipendRupees"
-            type="number"
-            min="0"
-            
-            className="mt-1 block w-full rounded border p-3"
-          />
-        </label>
-        <label>
-          Work mode
-          <select defaultValue="" name="workMode" className="mt-1 block w-full rounded border p-3">
-            <option value="">Skip for now</option><option value="remote">Remote</option>
-            <option value="hybrid">Hybrid</option>
-            <option value="onsite">On-site</option>
-          </select>
-        </label>
-        <label>
-          PPO preference
-          <select defaultValue="" name="ppoPreference" className="mt-1 block w-full rounded border p-3">
-            <option value="">Skip for now</option><option value="indifferent">Indifferent</option>
-            <option value="preferred">Preferred</option>
-            <option value="required">Required</option>
-          </select>
-        </label>
+        <MatchingSettingsFields key={settings?.window?.id ?? "new"} settings={settings} visible={old?.visibility_enabled ?? true} />
         <StudentTaxonomyFields initial={taxonomy} />
         <button className="rounded bg-emerald-800 p-3 text-white">
           Save and continue

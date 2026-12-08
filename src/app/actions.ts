@@ -8,6 +8,7 @@ import { getPublicSiteUrl } from "@/lib/site-url";
 import { internshipDraftFormSchema } from "@/lib/validations/internship-posting";
 import { internshipTermsInputSchema } from "@/lib/validations/internship";
 import { validatePakkaTerms } from "@/lib/internships/pakka-terms";
+import { parseMatchingSettings, saveMatchingSettings } from "@/features/matching/settings";
 const creds = z.object({ email: z.email(), password: z.string().min(1).max(128) });
 const studentTaxonomySchema = z.object({
   categoryIds: z.array(z.uuid()).max(100),
@@ -79,16 +80,20 @@ export async function forgotPasswordAction(form: FormData) { const e = z.email()
 export async function updatePasswordAction(form: FormData) { const p = z.string().min(12).max(128).safeParse(form.get("password")); if (!p.success) redirect("/reset-password?error=password"); const s = await createClient(); const { data: { user } } = await s.auth.getUser(); if (!user) redirect("/login?error=session"); const { error } = await s.auth.updateUser({ password: p.data }); if (error) redirect("/reset-password?error=update"); redirect("/login?reset=1"); }
 export async function studentOnboardingAction(form: FormData) {
   const s = await createClient(); const { data: { user } } = await s.auth.getUser(); if (!user) redirect("/login");
+  const { data: account } = await s.from("profiles").select("role,account_status").eq("id", user.id).maybeSingle();
+  if (account?.role !== "student" || account.account_status !== "active") redirect("/restricted");
+  const settings = form.get("saveMatchingSettings") === "yes" ? parseMatchingSettings(form) : null;
+  if (settings && !settings.success) {
+    const windowId = z.uuid().safeParse(form.get("windowId"));
+    redirect("/student/onboarding?error=matching_settings" + (windowId.success ? "&window=" + windowId.data : ""));
+  }
   const taxonomy = form.get("saveStudentTaxonomy") === "yes" ? parseStudentTaxonomy(form) : null;
   if (taxonomy && !taxonomy.success) redirect("/student/onboarding?error=taxonomy");
   const yearText = String(form.get("academicYear") ?? "").trim(), semesterText = String(form.get("semester") ?? "").trim();
-  const hoursText = String(form.get("weeklyHours") ?? "").trim(), durationText = String(form.get("durationWeeks") ?? "").trim();
   const year = yearText ? Number(yearText) : undefined, semester = semesterText ? Number(semesterText) : undefined;
-  const hours = hoursText ? Number(hoursText) : undefined, duration = durationText ? Number(durationText) : undefined;
   const name = String(form.get("fullName") ?? "").trim(), district = String(form.get("district") ?? "").trim();
-  const start = String(form.get("availableFrom") ?? ""), end = String(form.get("availableTo") ?? "");
   let university = String(form.get("universityId") || "") || null, college = String(form.get("collegeId") || "") || null; const program = String(form.get("programId") || "") || null;
-  if ((year !== undefined && (!Number.isInteger(year) || year < 2 || year > 8)) || (semester !== undefined && (!Number.isInteger(semester) || semester < 1 || semester > 16)) || (hours !== undefined && (!Number.isInteger(hours) || hours < 1 || hours > 168)) || (duration !== undefined && (!Number.isInteger(duration) || duration < 1 || duration > 104)) || (start && end && end <= start)) redirect("/student/onboarding?error=invalid");
+  if ((year !== undefined && (!Number.isInteger(year) || year < 1 || year > 8)) || (semester !== undefined && (!Number.isInteger(semester) || semester < 1 || semester > 16)) ) redirect("/student/onboarding?error=invalid");
   if (program) {
     const { data: selectedProgram } = await s.from("academic_programs").select("college_id").eq("id", program).maybeSingle();
     if (!selectedProgram) redirect("/student/onboarding?error=program");
@@ -102,21 +107,21 @@ export async function studentOnboardingAction(form: FormData) {
     university = selectedCollege.university_id;
   }
   const { data: existing } = await s.from("student_profiles").select("academic_year").eq("profile_id", user.id).maybeSingle();
-  const studentValues = { university_id: university, college_id: college, academic_program_id: program, academic_year: year ?? existing?.academic_year ?? 2, semester: semester ?? null, home_district: district || null };
+  const studentValues = { university_id: university, college_id: college, academic_program_id: program, academic_year: year ?? null, semester: semester ?? null, home_district: district || null, ...(settings?.success ? { visibility_enabled: settings.data.visible } : {}) };
   const studentSave = existing
     ? await s.from("student_profiles").update(studentValues).eq("profile_id", user.id)
     : await s.from("student_profiles").insert({ profile_id: user.id, ...studentValues });
   if (studentSave.error) redirect(`/student/onboarding?error=student&code=${encodeURIComponent(studentSave.error.code)}`);
-  if (start && end) { const { error: ae } = await s.from("student_availability").upsert({ student_profile_id: user.id, starts_on: start, ends_on_exclusive: end, max_weekly_hours: hours ?? 20, preferred_weekly_hours: hours ?? null }, { onConflict: "student_profile_id,starts_on,ends_on_exclusive" }); if (ae) redirect("/student/onboarding?error=availability"); }
-  const mode = String(form.get("workMode") ?? ""), ppo = String(form.get("ppoPreference") ?? ""), minText = String(form.get("minimumStipendRupees") ?? "").trim();
-  const minimum = minText ? Number(minText) : null;
-  if ((mode || ppo || minimum !== null || duration !== undefined || hours !== undefined) && minimum !== null && (!Number.isSafeInteger(minimum) || minimum < 0)) redirect("/student/onboarding?error=invalid");
-  if (mode || ppo || minimum !== null || duration !== undefined || hours !== undefined) { const { error: pe } = await s.from("student_preferences").upsert({ student_profile_id: user.id, preferred_work_modes: mode ? [mode] : [], acceptable_work_modes: ["remote", "hybrid", "onsite"], preferred_districts: district ? [district] : [], minimum_stipend_paise: minimum === null ? null : minimum * 100, target_stipend_paise: minimum === null ? null : minimum * 100, stipend_basis: minimum === null ? null : "month", ppo_preference: ppo || "indifferent", preferred_duration_weeks: duration ?? null, preferred_weekly_hours: hours ?? null, maximum_weekly_hours: hours ?? 40, required_academic_hours: 0, non_negotiable_requirements: {} }); if (pe) redirect("/student/onboarding?error=preferences"); }
+  if (settings?.success) {
+    const error = await saveMatchingSettings(s, user.id, settings.data);
+    if (error) redirect("/student/onboarding?error=matching_settings" + (settings.data.windowId ? "&window=" + settings.data.windowId : ""));
+  }
   if (taxonomy?.success) {
     const { error } = await saveStudentTaxonomy(s, taxonomy.data);
     if (error) redirect("/student/onboarding?error=taxonomy");
   }
   revalidatePath("/student/skills");
+  revalidatePath("/student/matches");
   const { error: fe } = await s.from("profiles").update({ ...(name ? { full_name: name } : {}), onboarding_completed: true }).eq("id", user.id); if (fe) redirect("/student/onboarding?error=profile"); redirect("/student/dashboard");
 }
 export async function employerOnboardingAction(form: FormData) {
@@ -278,7 +283,7 @@ export async function publishInternshipAction(form: FormData) {
   const termData = internshipTermsInputSchema.safeParse({
     title: draft.title, description: draft.description, responsibilities: draft.responsibilities, learningObjectives: draft.learningObjectives,
     mentorName: null, mentorRole: null, workMode: draft.workMode,
-    district: draft.district || null, city: draft.city || null, eligibleAcademicYears: [2, 3, 4, 5, 6, 7, 8],
+    district: draft.district || null, city: draft.city || null,
     joiningDate: draft.joiningDate, durationWeeks: draft.durationWeeks, hoursPerWeek: draft.hoursPerWeek,
     paidStatus: draft.paidStatus, guaranteedStipendPaise: stipendPaise,
     stipendBasis: draft.paidStatus === "unpaid" ? null : draft.stipendBasis ?? null,
@@ -311,7 +316,8 @@ export async function publishInternshipAction(form: FormData) {
     responsibilities: termData.data.responsibilities, learning_objectives: termData.data.learningObjectives,
     mentor_name: termData.data.mentorName, mentor_role: termData.data.mentorRole,
     work_mode: termData.data.workMode, district: termData.data.district, city: termData.data.city,
-    eligible_academic_years: termData.data.eligibleAcademicYears,
+    // Legacy storage requires a year array. Matching never reads this value.
+    eligible_academic_years: [2, 3, 4, 5, 6, 7, 8],
     earliest_start_date: termData.data.joiningDate, latest_start_date: termData.data.joiningDate,
     min_duration_weeks: termData.data.durationWeeks, preferred_duration_weeks: termData.data.durationWeeks, max_duration_weeks: termData.data.durationWeeks,
     min_weekly_hours: termData.data.hoursPerWeek, preferred_weekly_hours: termData.data.hoursPerWeek, max_weekly_hours: termData.data.hoursPerWeek,

@@ -26,7 +26,7 @@ The table is a policy intent summary. Verify exact policies and grants in the mi
 - RLS policies are not a substitute for validating input, limiting columns, or reviewing security-definer functions.
 - Consent is explicit, scoped, and revocable. Mutual interest alone does not reveal a student's contact details.
 - Service-role requests must never be made from a browser or Client Component.
-- A sanitized employer candidate projection is a server workflow planned for a later phase; raw student UUID access has not been granted to employers.
+- Candidate and shortlist projections use opening-scoped opaque IDs. A shortlist addition stays private. The invitation inbox shows only sent invitations to their recipients. Responding to an invitation never grants contact consent or reserves a seat.
 
 ## Verification limits
 

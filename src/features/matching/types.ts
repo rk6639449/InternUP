@@ -1,0 +1,87 @@
+export const MATCH_VERSION = "kasauti-fixed-v3";
+export const WORK_MODES = ["remote", "hybrid", "onsite"] as const;
+export type WorkMode = typeof WORK_MODES[number];
+export type MoneyBasis = "month" | "hour" | "total";
+export type Interval = { start: string; end: string };
+export type Availability = Interval & { maxHours: number; preferredHours: number | null };
+export type MatchEvidence = {
+  skillId: string; score: number; assessedAt: string; type: "ai_assessed" | "human_reviewed";
+  strengths: ("correctness" | "completion" | "reasoning")[];
+};
+export type StudentInput = {
+  id: string;
+  interests: string[];
+  skills: string[];
+  evidence?: MatchEvidence[];
+  availability: Availability[];
+  blackouts: Interval[];
+  commitments: Interval[];
+  preferences: {
+    maxHours: number | null;
+    preferredWeeks: number | null;
+    preferredHours: number | null;
+    minimumPay: number | null;
+    targetPay: number | null;
+    stipendBasis: MoneyBasis | null;
+    preferredModes: WorkMode[];
+    acceptableModes: WorkMode[];
+    preferredDistricts: string[];
+    requiredDistricts: string[];
+    ppo: "required" | "preferred" | "indifferent" | null;
+    requiredAcademicHours: number;
+  };
+};
+
+export type Opening = {
+  id: string;
+  versionId: string;
+  title: string;
+  description: string;
+  employer: string;
+  demo: boolean;
+  status: string;
+  employerActive: boolean;
+  verified: boolean;
+  positions: number;
+  start: string | null;
+  end: string | null;
+  weeks: number | null;
+  hours: number | null;
+  totalHours: number | null;
+  pay: number;
+  paid: boolean;
+  basis: MoneyBasis | null;
+  mode: WorkMode;
+  district: string | null;
+  city: string | null;
+  ppo: "available" | "case_by_case" | "not_available";
+  ppoConditions: string | null;
+  categories: string[];
+  skills: { id: string; name: string; required: boolean }[];
+};
+
+export type Eligibility = "eligible" | "ineligible" | "incomplete_profile";
+export type Component = { key: string; label: string; value: number; weight: number; contribution: number };
+export type Match = {
+  studentId: string;
+  internshipId: string;
+  termsVersionId: string;
+  algorithmVersion: string;
+  eligibility: Eligibility;
+  blocked: boolean;
+  relevant: boolean;
+  failed: string[];
+  missingProfile: string[];
+  matchedSkillIds: string[];
+  missingSkillIds: string[];
+  skillCoverage: number | null;
+  studentScore: number | null;
+  employerScore: number | null;
+  employerBaseScore: number | null;
+  evidenceBoost: number;
+  evidence: MatchEvidence[];
+  reciprocalScore: number | null;
+  studentComponents: Component[];
+  employerComponents: Component[];
+  reasons: string[];
+};

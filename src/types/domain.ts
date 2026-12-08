@@ -22,7 +22,7 @@ export interface StudentProfile {
   universityId: string | null;
   collegeId: string | null;
   academicProgramId: string | null;
-  academicYear: number;
+  academicYear: number | null;
   semester: number | null;
   homeDistrict: string | null;
   enrollmentStatus: "unverified" | "pending" | "verified" | "rejected";

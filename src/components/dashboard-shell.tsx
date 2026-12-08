@@ -37,6 +37,6 @@ export function EmptyState({ title, detail, href, action }: { title: string; det
 }
 
 export function StatusBadge({ value }: { value: string }) {
-  const tone = value === "verified" || value === "published" || value === "accepted" ? "bg-emerald-50 text-emerald-800" : value === "rejected" || value === "suspended" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800";
+  const tone = value === "verified" || value === "published" || value === "accepted" ? "bg-emerald-50 text-emerald-800" : value === "rejected" || value === "declined" || value === "suspended" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800";
   return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${tone}`}>{value.replaceAll("_", " ")}</span>;
 }

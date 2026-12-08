@@ -10,15 +10,15 @@ const nav = [
   { label: "Overview", href: "/employer/dashboard", icon: "⌂" },
   { label: "Post Internship", href: "/employer/post-internship", icon: "＋" },
   { label: "My Internships", href: "/employer/internships", icon: "▤" },
-  { label: "Candidate Shortlists", href: "/employer/shortlists", icon: "◎" },
+  { label: "Candidate Recommendations", href: "/employer/shortlists", icon: "◎" },
   { label: "Offers", href: "/employer/offers", icon: "✉" },
   { label: "Organization Profile", href: "/employer/organization", icon: "◉" },
   { label: "Settings", href: "/employer/settings", icon: "⚙" },
 ];
-const labels: Record<string, string> = { internships: "My internships", shortlists: "Candidate shortlists", offers: "Offers", settings: "Settings" };
+const labels: Record<string, string> = { internships: "My internships", offers: "Offers", settings: "Settings" };
 const descriptions: Record<string, string> = {
   internships: "Create, edit, and manage the opportunities owned by your organization.",
-  shortlists: "Candidate shortlists will use a privacy safe view after reciprocal interest is recorded.",
+
   offers: "Track offers associated with your organization’s internships.",
   settings: "Manage your employer workspace.",
 };
@@ -64,7 +64,7 @@ export default async function EmployerSection({ params, searchParams }: { params
         <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{title}</h2><StatusBadge value={item.status} /></div>
         <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">{term?.description ?? "Finish the draft details before submitting this opportunity."}</p>
         <p className="mt-4 text-xs text-slate-500">{positions}{term ? ` · ${term.duration_weeks ?? "—"} weeks · ${term.hours_per_week ?? "—"} hrs/week · ${term.work_mode}${term.district ? ` · ${term.district}` : ""} · ${term.paid_status === "paid" ? `${rupees(term.guaranteed_stipend_paise)} / ${term.stipend_basis}` : "unpaid"}` : " · Terms not submitted"}</p>
-        <Link href={`/employer/internships/${item.id}`} className="mt-3 inline-flex text-sm font-semibold text-emerald-800">Preview terms →</Link>
+        <Link href={`/employer/internships/${item.id}`} className="mt-3 inline-flex text-sm font-semibold text-emerald-800">Preview terms →</Link>{item.status === "published" && <Link href={`/employer/shortlists?internship=${item.id}`} className="ml-4 mt-3 inline-flex text-sm font-semibold text-emerald-800">Candidate recommendations →</Link>}
         {item.status === "pending_review" && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Pakka Terms flagged this role for admin review. It is not visible to students until approved.</p>}
         {item.status === "draft" && <Link href={`/employer/post-internship?id=${item.id}`} className="mt-4 inline-flex rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white">Continue draft</Link>}
         {item.status !== "draft" && item.status !== "rejected" && <div className="mt-4 flex flex-wrap gap-2">{employerMayRepublish && <StatusForm id={item.id} status="published" label="Publish again" />}{item.status !== "paused" && <StatusForm id={item.id} status="paused" label="Pause" />}{item.status !== "closed" && <StatusForm id={item.id} status="closed" label="Close" />}</div>}
@@ -75,8 +75,6 @@ export default async function EmployerSection({ params, searchParams }: { params
       const title = terms?.find((term) => term.id === internships?.find((row) => row.id === offer.internship_id)?.current_terms_version_id)?.title;
       return <article key={offer.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5"><div><h2 className="font-semibold">{title ?? "Internship offer"}</h2><p className="mt-1 text-sm text-slate-500">Expires {new Date(offer.expires_at).toLocaleDateString("en-IN")}</p></div><StatusBadge value={offer.status} /></article>;
     })}</div> : <EmptyState title="No offers yet" detail="Offers will appear here after the candidate matching and mutual interest steps are complete." href="/employer/shortlists" action="Review candidate flow" />;
-  } else if (section === "shortlists") {
-    body = <EmptyState title="Candidate privacy comes first" detail="Candidate shortlists are not available yet. Raw student identities stay protected until the matching and consent steps are complete." />;
   } else {
     body = <div className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="font-semibold">Account settings</h2><p className="mt-2 text-sm leading-6 text-slate-600">Update organization details and review verification status from the organization profile.</p><Link href="/employer/organization" className="mt-5 inline-flex rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white">Organization profile</Link></div>;
   }

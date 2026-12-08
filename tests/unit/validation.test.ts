@@ -15,7 +15,6 @@ const validTerms = {
   learningObjectives: ["Prepare a short campaign report"],
   responsibilities: ["Review public campaign analytics"],
   workMode: "remote",
-  eligibleAcademicYears: [2, 3],
   joiningDate: "2027-05-01",
   durationWeeks: 6,
   hoursPerWeek: 15,
