@@ -1,48 +1,34 @@
 # Kasauti 2.0
 
-Kasauti is a proof-powered internship exchange for Year-2+ students and employers in Uttar Pradesh. This repository is a Next.js App Router modular monolith backed by Supabase and deployable on Vercel. Phase 1 establishes the database, access policies, validation, and project conventions; product screens and matching workflows are later phases.
+A Next.js App Router application backed by the existing hosted Supabase project and deployed through Vercel. Phase 2 adds authentication and role-based onboarding. Docker and local database infrastructure are not required.
 
-## Local development
+## Run the application
 
-Requirements: Node.js 20+, npm, Docker Desktop (for the local Supabase stack), and the Supabase CLI (`npx supabase`).
+1. Install packages with `npm install`.
+2. Preserve an existing `.env.local`; otherwise copy `.env.example` and configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_SITE_URL`.
+3. Run `npm run dev` and open <http://localhost:3000>. The application connects to hosted Supabase.
 
-1. Install dependencies: `npm install`.
-2. Copy `.env.example` to `.env.local` only if you do not already have a local environment file. Add the Supabase project URL and publishable key. Keep the service role key server-only.
-3. Start local Supabase: `npx supabase start`.
-4. Apply local migrations and synthetic reference data: `npx supabase db reset`.
-5. Start Next.js: `npm run dev` and open <http://localhost:3000>.
+## Supabase and migrations
 
-The local reset command targets the Supabase stack on the local machine and recreates that local database. Do not use it against a hosted project. Synthetic authenticated accounts can be added to the local stack with `npm run seed:local`; the script requires `--allow-local-seed` and rejects non-local Supabase URLs.
+Migrations in `supabase/migrations` are version-controlled. Never use database reset, truncate, or drop commands against the hosted project. Review `npx supabase db push --dry-run --remote` and verify the project before requesting approval to apply migrations. The Phase 2 bootstrap migration must be applied before employer onboarding works. Hosted database state and Auth email delivery have not been verified by unit tests.
 
-## Supabase database
-
-Migrations in `supabase/migrations` are ordered by timestamp. `supabase/seed.sql` contains synthetic institutions, employers, openings, and skills only. It creates no published openings and uses no production credentials. The pgTAP security suite is `supabase/tests/security_rls.sql`.
-
-Run the local database security checks with `npx supabase test db`. Generate database types after starting the local stack and applying migrations:
+Generate types from the linked hosted project after migrations are applied:
 
 ```powershell
-npx supabase gen types typescript --local | Out-File -Encoding utf8 src/types/database.generated.ts
+npx supabase gen types typescript --linked | Out-File -Encoding utf8 src/types/database.generated.ts
 ```
 
-For a hosted project, link the CLI to the intended Supabase project, review `npx supabase db push --dry-run --remote`, and only then apply with `npx supabase db push --remote`. The project reference is available in Supabase Project Settings. Review the target and migration plan before applying any hosted change.
+The pgTAP suite is retained at `supabase/tests/security_rls.sql`; it is not required for cloud-first development and must not be run destructively against production.
 
-## Vercel deployment
+## Vercel and Supabase Auth
 
-Import the repository into Vercel; it detects Next.js automatically. Configure these environment variables in Vercel for each deployment environment:
+Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the actual production `NEXT_PUBLIC_SITE_URL` in Vercel. Keep any service-role key server-only. In Supabase Auth URL Configuration set Site URL to the real production origin and allow the exact `/auth/callback` redirect. Keep email confirmation enabled. See [authentication setup](docs/authentication.md).
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` only for server-side code paths that need privileged operations; never prefix it with `NEXT_PUBLIC_` or import it into client code.
+## Checks
 
-Set the production site URL in Supabase Auth URL Configuration when Auth flows are introduced. Vercel deployment and hosted database migrations are separate steps; this Phase 1 change does not deploy either one.
+- `npm run lint`
+- `npm run typecheck`
+- `npm test`
+- `npx next build --webpack`
 
-## Commands
-
-- `npm run dev` — run Next.js locally
-- `npm run lint` — run ESLint
-- `npm run typecheck` — check TypeScript
-- `npm test` — run Zod validation unit tests
-- `npm run build` — create a production build
-- `npx supabase test db` — run local pgTAP database tests
-
-See [architecture](docs/architecture.md), [database design](docs/database.md), [security decisions](docs/security.md), and the [development roadmap](docs/development-roadmap.md).
+See [architecture](docs/architecture.md), [database design](docs/database.md), [security](docs/security.md), and the [roadmap](docs/development-roadmap.md).

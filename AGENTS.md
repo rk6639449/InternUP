@@ -20,7 +20,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Product and current phase
 
-Kasauti is a proof-powered, adaptive internship exchange for Year-2+ students and employers in Uttar Pradesh. Its six product innovations are Skill Passport, reciprocal matching, FlexMatch, Pakka Terms, adaptive FairSpread, and a mutual-interest handshake. The current work is Phase 1: secure data and project architecture. Keep the existing Next.js application and Supabase integration intact.
+Kasauti is a proof-powered, adaptive internship exchange for Year-2+ students and employers in Uttar Pradesh. Its six product innovations are Skill Passport, reciprocal matching, FlexMatch, Pakka Terms, adaptive FairSpread, and a mutual-interest handshake. The current work is Phase 2: authentication and role-based onboarding. Keep the existing Next.js application and Supabase integration intact. Development is cloud-first: hosted Supabase is the database environment and Vercel is deployment. Docker and local database infrastructure are not required.
 
 ## Architecture and module ownership
 
@@ -29,7 +29,7 @@ Kasauti is a proof-powered, adaptive internship exchange for Year-2+ students an
 - `src/lib/supabase` owns request-scoped Supabase browser, server, and proxy clients. Service-role access must remain in server-only modules and must never be imported by a Client Component.
 - `src/lib/validations` owns Zod schemas at untrusted input boundaries.
 - `src/types/domain.ts` owns hand-written domain DTOs. Database generated types belong in `src/types/database.generated.ts` and must not be edited manually.
-- `supabase/migrations` owns all schema and policy changes. `supabase/seed.sql` is synthetic local development data only.
+- `supabase/migrations` owns all schema and policy changes. `supabase/seed.sql` is synthetic reference data only; hosted Supabase is the database environment.
 - `docs` owns architecture, schema, privacy, and roadmap decisions. The supplied implementation pack is a product reference, not a source of credentials or deployed-state claims.
 
 ## Security rules
@@ -40,11 +40,11 @@ Kasauti is a proof-powered, adaptive internship exchange for Year-2+ students an
 - Employers may draft openings. Publication requires verified employer status and reviewed versioned terms. Never let a client set verification, publication, matching, or assessment fields.
 - Treat accepted offer terms and all published terms versions as immutable. New material terms require a new version and renewed consent.
 - Keep audit rows append-only and omit secrets, raw submissions, and unnecessary personal data.
-- Do not run remote migrations, reset a linked database, seed a hosted project, deploy, or push commits unless the user explicitly authorizes it.
+- Never reset, truncate, drop application schemas, or repair hosted migration history automatically. Review remote dry runs and obtain explicit approval before applying hosted migrations or changing production Auth settings. Deploy through existing Vercel only after approval.
 
 ## Database and coding conventions
 
-- Use timestamped migrations in dependency order. Once a migration has been applied to any shared database, add a forward migration instead of editing history.
+- Use timestamped, version-controlled migrations in dependency order. Every completed phase should be deployable against real hosted data. Once a migration has been applied to any shared database, add a forward migration instead of editing history.
 - Prefer UUID foreign keys, explicit `ON DELETE RESTRICT`, UTC `timestamptz`, date-only values for schedule windows, check constraints, and indexes tied to query patterns.
 - Store INR in integer paise; never use floating point for money.
 - Keep authorization, hard constraints, and scheduling decisions deterministic. Do not add AI dependencies in Phase 1.
@@ -54,9 +54,9 @@ Kasauti is a proof-powered, adaptive internship exchange for Year-2+ students an
 ## Testing expectations
 
 - Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` for code changes.
-- Run Supabase migration, pgTAP, and RLS tests against an isolated local database with ordinary JWT roles, never a service-role token for authorization assertions.
+- Prefer targeted non-destructive hosted checks with isolated synthetic accounts and ordinary user contexts. Preserve pgTAP for future use; Docker and local Supabase are not required.
 - Report every unexecuted database or hosted check. Unit tests do not establish that hosted RLS policies are deployed.
 
 ## Deferred work and definition of done
 
-This phase establishes the schema, constraints, RLS, domain types, input validation, synthetic data, and documentation. Defer dashboards, login screens, AI adapters, embeddings, match scoring, FlexMatch search, FairSpread allocation, payments, messaging, government integrations, and live institutional connections. A change is done when its migrations, policies, validations, tests, and docs agree; lint, type-check, unit tests, and production build pass; and the diff contains no credential or unrelated UI change.
+Phase 1 schema exists but hosted application and verification remain pending. Phase 2 authentication and onboarding are in progress. Each completed phase should be deployable against real hosted data. Defer full administrator tools, AI adapters, embeddings, match scoring, FlexMatch search, FairSpread allocation, payments, messaging, government integrations, and live institutional connections. A change is done when its migrations, policies, validations, tests, and docs agree; lint, type-check, unit tests, and production build pass; and the diff contains no credential or unrelated UI change.

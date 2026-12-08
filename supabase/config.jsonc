@@ -1,5 +1,5 @@
 {
-  "$schema": "https://supabase.com/schemas/config.json/v1.json",
+  "$schema": "https://supabase.com/schemas/config/v1.json",
   "project_id": "kasauti-2-0",
   "db": {
     "major_version": 17,

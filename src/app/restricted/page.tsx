@@ -1,0 +1,1 @@
+import Link from "next/link"; export default function Page(){return <main className="mx-auto max-w-lg px-6 py-20"><h1 className="text-3xl font-semibold">Account access restricted</h1><p className="mt-4">This account needs authorized review or setup before continuing.</p><Link className="mt-5 inline-block underline" href="/">Return home</Link></main>}

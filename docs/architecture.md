@@ -9,7 +9,7 @@ Kasauti uses a modular monolith: one Next.js App Router application, Supabase Au
 - `src/lib/supabase` contains request-scoped browser, server, and proxy clients. Privileged service-role access belongs only in server-only modules.
 - `src/lib/validations` parses untrusted form/API input with strict Zod schemas.
 - `src/types/domain.ts` contains hand-written public/domain DTOs. Supabase-generated database types are kept separately in `src/types/database.generated.ts`.
-- `supabase/migrations` is the source of truth for schema, constraints, grants, triggers, and RLS. Seed data is synthetic and local-development-only.
+- `supabase/migrations` is the source of truth for schema, constraints, grants, triggers, and RLS. Seed data is synthetic reference data; hosted Supabase is the database environment.
 
 ## Request and authorization flow
 
@@ -17,7 +17,7 @@ The browser uses the publishable key and a user session. Postgres RLS is the fin
 
 The identity trigger creates student accounts regardless of user-supplied role metadata. Employer and institution memberships are granted by privileged processes. Candidate identity and contact details are separate: employers do not receive contact details until mutual interest and active explicit student consent exist.
 
-## Product workflow shape
+## Authentication and onboarding\n\nPhase 2 uses cookie-backed Supabase SSR sessions, server actions, and trusted `profiles` role resolution. Students save academic basics, availability, preferences, and interests under RLS. Employer onboarding uses narrowly scoped definer RPCs added in the Phase 2 migration; it is not available until that migration is reviewed and applied to the hosted project.\n\n## Product workflow shape
 
 1. Student builds a private profile, academic schedule, availability, interests, and declared skill passport.
 2. Employers complete verification and create draft internships with immutable, versioned terms.
@@ -28,4 +28,4 @@ The identity trigger creates student accounts regardless of user-supplied role m
 
 ## Runtime configuration
 
-`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are safe for browser initialization. `SUPABASE_SERVICE_ROLE_KEY` is server-only. Local values belong in ignored `.env.local`; deployment values are configured in Vercel. Do not store credentials in migrations, seed data, logs, or source control.
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are safe for browser initialization. `SUPABASE_SERVICE_ROLE_KEY` is server-only. Development values belong in ignored `.env.local`; deployment values are configured in Vercel. The application connects to the existing hosted Supabase project. Do not store credentials in migrations, seed data, logs, or source control.

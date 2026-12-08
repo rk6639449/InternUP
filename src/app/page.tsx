@@ -5,17 +5,16 @@ export default function Home() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col justify-center px-6 py-20 sm:px-10">
-      <div className="mb-8 flex items-center gap-3 text-sm font-medium text-zinc-500">
-        <span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
-        Next.js · Supabase · Vercel
+      <div className="mb-8 flex items-center gap-3 text-sm font-medium text-emerald-800">
+        <span className="size-2 rounded-full bg-emerald-600" aria-hidden="true" />
+        Kasauti 2.0 · Uttar Pradesh
       </div>
 
       <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-zinc-950 sm:text-6xl">
-        Your app foundation is ready.
+        Find an internship that fits your future.
       </h1>
       <p className="mt-5 max-w-2xl text-lg leading-8 text-zinc-600">
-        Build with the Next.js App Router and connect Supabase Auth and data
-        through server and browser clients.
+        A trusted internship exchange connecting students and employers through clear expectations, practical skills, and real opportunities.
       </p>
 
       <section
@@ -27,20 +26,17 @@ export default function Home() {
             className={`size-2.5 rounded-full ${isSupabaseConfigured ? "bg-emerald-500" : "bg-amber-500"}`}
             aria-hidden="true"
           />
-          <h2 className="font-semibold text-zinc-950">
-            {isSupabaseConfigured
-              ? "Supabase environment is configured"
-              : "Add your Supabase project keys to get started"}
-          </h2>
+          <h2 className="font-semibold text-zinc-950">{isSupabaseConfigured ? "Ready to get started?" : "Supabase setup needed"}</h2>
         </div>
         <p className="mt-3 text-sm leading-6 text-zinc-600">
           {isSupabaseConfigured
-            ? "Server, browser, and session refresh clients are ready to use."
-            : "Copy .env.example to .env.local and fill in your project URL and publishable key."}
+            ? "Create a student or employer account to build your profile."
+            : "Configure the existing hosted Supabase project before registering."}
         </p>
-        <code className="mt-4 block overflow-x-auto rounded-lg bg-zinc-950 px-4 py-3 text-sm text-zinc-100">
-          npm run dev
-        </code>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <a href="/register" className="rounded-lg bg-emerald-800 px-5 py-3 font-medium text-white hover:bg-emerald-900">Create an account</a>
+          <a href="/login" className="rounded-lg border border-zinc-300 px-5 py-3 font-medium text-zinc-900 hover:bg-zinc-50">Sign in</a>
+        </div>
       </section>
 
       <nav className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
@@ -61,9 +57,6 @@ export default function Home() {
           Deploy on Vercel
         </a>
       </nav>
-      <p className="mt-16 text-sm text-zinc-400">
-        Start building in <code className="text-zinc-600">src/app/page.tsx</code>.
-      </p>
     </main>
   );
 }
